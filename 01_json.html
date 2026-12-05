@@ -1,0 +1,2078 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>事件ファイル #01：深夜の美術館・絵画盗難事件</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&family=Noto+Sans+JP:wght@400;500;700;900&display=swap" rel="stylesheet">
+<style>
+  body {
+    font-family: 'Inter', 'Noto Sans JP', sans-serif;
+    background-color: #0b0e14;
+    color: #e2e8f0;
+    touch-action: manipulation;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  button, [role="button"], .collectible, .slot, .chip, .svg-room {
+    touch-action: manipulation;
+  }
+
+  /* スクロールバー装飾 */
+  ::-webkit-scrollbar {
+    width: 6px;
+    height: 6px;
+  }
+  ::-webkit-scrollbar-track {
+    background: #141821;
+  }
+  ::-webkit-scrollbar-thumb {
+    background: #334155;
+    border-radius: 9999px;
+  }
+  ::-webkit-scrollbar-thumb:hover {
+    background: #475569;
+  }
+
+  /* 資料内の収集可能キーワード */
+  .collectible {
+    border-bottom: 2px dashed #38bdf8;
+    background-color: rgba(56, 189, 248, 0.14);
+    color: #bae6fd;
+    cursor: pointer;
+    padding: 1px 6px;
+    border-radius: 5px;
+    transition: all 0.18s ease;
+    font-weight: 700;
+    display: inline-block;
+    line-height: 1.55;
+  }
+  .collectible:hover {
+    background-color: rgba(56, 189, 248, 0.3);
+    transform: translateY(-1px);
+  }
+  .collectible.collected {
+    border-bottom: 2px solid #475569;
+    background-color: rgba(148, 163, 184, 0.08);
+    color: #94a3b8;
+  }
+
+  /* 推論穴埋めスロット */
+  .slot {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 118px;
+    height: 34px;
+    padding: 0 12px;
+    margin: 2px 4px;
+    vertical-align: middle;
+    background-color: #0f172a;
+    border: 2px dashed #64748b;
+    border-radius: 8px;
+    cursor: pointer;
+    font-size: 0.9rem;
+    font-weight: 700;
+    color: #94a3b8;
+    transition: all 0.15s ease;
+    user-select: none;
+  }
+  .slot:hover {
+    border-color: #94a3b8;
+    background-color: #1e293b;
+  }
+  .slot.selected {
+    border-color: #38bdf8;
+    box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.32);
+    background-color: #1e293b;
+    color: #e0f2fe;
+  }
+  .slot.filled {
+    border-style: solid;
+    color: #ffffff;
+  }
+  .slot.cat-person {
+    background-color: rgba(59, 130, 246, 0.28);
+    border-color: #3b82f6;
+    color: #dbeafe;
+  }
+  .slot.cat-item {
+    background-color: rgba(16, 185, 129, 0.28);
+    border-color: #10b981;
+    color: #d1fae5;
+  }
+  .slot.cat-action {
+    background-color: rgba(245, 158, 11, 0.28);
+    border-color: #f59e0b;
+    color: #fef3c7;
+  }
+
+  /* 語群チップ */
+  .chip {
+    padding: 6px 14px;
+    border-radius: 9999px;
+    font-size: 0.875rem;
+    font-weight: 700;
+    cursor: pointer;
+    user-select: none;
+    transition: all 0.15s ease;
+    border: 1px solid transparent;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .chip:hover {
+    transform: translateY(-2px);
+    filter: brightness(1.12);
+  }
+  .chip:active {
+    transform: translateY(0);
+  }
+  .chip.person {
+    background-color: rgba(59, 130, 246, 0.22);
+    color: #93c5fd;
+    border-color: rgba(59, 130, 246, 0.65);
+  }
+  .chip.item {
+    background-color: rgba(16, 185, 129, 0.22);
+    color: #6ee7b7;
+    border-color: rgba(16, 185, 129, 0.65);
+  }
+  .chip.action {
+    background-color: rgba(245, 158, 11, 0.22);
+    color: #fcd34d;
+    border-color: rgba(245, 158, 11, 0.65);
+  }
+
+  /* SVG見取り図の部屋インタラクション */
+  .svg-room {
+    cursor: pointer;
+    transition: opacity 0.2s ease, filter 0.2s ease;
+  }
+  .svg-room:hover {
+    filter: brightness(1.22);
+  }
+  @keyframes svgPulse {
+    0%, 100% { stroke-opacity: 0.95; }
+    50% { stroke-opacity: 0.35; }
+  }
+  .svg-room-pulse {
+    animation: svgPulse 2s infinite ease-in-out;
+  }
+
+  /* 出現・取得アニメーション */
+  @keyframes popIn {
+    0% { transform: scale(0.84); opacity: 0; }
+    70% { transform: scale(1.05); }
+    100% { transform: scale(1); opacity: 1; }
+  }
+  .animate-pop {
+    animation: popIn 0.24s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+  }
+
+  /* 正解モーダル出現アニメーション */
+  @keyframes modalReveal {
+    0% { transform: scale(0.86) translateY(18px); opacity: 0; }
+    100% { transform: scale(1) translateY(0); opacity: 1; }
+  }
+  .animate-modal {
+    animation: modalReveal 0.35s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+  }
+
+  /* 勝利バッジの輝き */
+  @keyframes pulseGlow {
+    0%, 100% { box-shadow: 0 0 28px rgba(16, 185, 129, 0.35); }
+    50% { box-shadow: 0 0 48px rgba(52, 211, 153, 0.72); }
+  }
+  .solved-glow {
+    animation: pulseGlow 2.4s infinite ease-in-out;
+  }
+
+  /* オープニング演出用 */
+  @keyframes cursorBlink {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0; }
+  }
+  .typing-cursor::after {
+    content: "▍";
+    color: #38bdf8;
+    margin-left: 2px;
+    animation: cursorBlink 0.8s infinite;
+  }
+
+  .spotlight-bg {
+    background:
+      radial-gradient(circle at 50% 22%, rgba(56, 189, 248, 0.14) 0%, rgba(15, 17, 23, 0.5) 45%, rgba(9, 11, 16, 0.98) 100%),
+      linear-gradient(180deg, #0b0e17 0%, #121726 55%, #090b10 100%);
+  }
+</style>
+</head>
+<body class="min-h-screen lg:h-screen flex flex-col overflow-x-hidden lg:overflow-hidden">
+
+  <!-- ========================================================= -->
+  <!-- 1. オープニング（ADVパート）オーバーレイ -->
+  <!-- ========================================================= -->
+  <div
+    id="opening-overlay"
+    role="button"
+    tabindex="0"
+    aria-label="オープニングを進行する"
+    class="fixed inset-0 z-50 spotlight-bg flex flex-col justify-between p-4 sm:p-8 transition-opacity duration-300 cursor-pointer select-none"
+  >
+    <!-- 上部バー：場所・時刻バッジ＆スキップボタン -->
+    <div class="max-w-4xl w-full mx-auto flex items-center justify-between gap-3">
+      <div class="inline-flex items-center gap-2.5 px-3.5 py-1.5 rounded-full bg-slate-900/90 border border-slate-700/80 shadow-lg">
+        <span class="w-2 h-2 rounded-full bg-sky-400 animate-pulse"></span>
+        <span id="op-location" class="text-xs sm:text-sm font-bold tracking-wide text-slate-200">
+          11月12日 午前 07:30 — 市立近代美術館・第2展示室
+        </span>
+      </div>
+
+      <div class="flex items-center gap-2 sm:gap-3">
+        <span id="op-progress" class="text-xs font-mono text-slate-400 bg-slate-900/80 px-2.5 py-1 rounded-md border border-slate-800">
+          1 / 7
+        </span>
+        <button
+          id="op-skip-btn"
+          type="button"
+          class="px-4 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 active:bg-slate-600 text-slate-200 hover:text-white text-xs sm:text-sm font-bold border border-slate-600 transition cursor-pointer shadow-md"
+        >
+          スキップ (Skip) »
+        </button>
+      </div>
+    </div>
+
+    <!-- 中央ビジュアル演出（額縁シルエット＆キャラクター表示） -->
+    <div class="max-w-4xl w-full mx-auto flex-1 flex flex-col items-center justify-center my-3 relative">
+      <div class="w-56 h-32 sm:w-72 sm:h-40 rounded-xl border-2 border-amber-500/25 bg-slate-900/50 flex flex-col items-center justify-center p-4 shadow-2xl relative overflow-hidden">
+        <div class="absolute inset-0 bg-gradient-to-tr from-sky-500/5 via-transparent to-amber-500/5"></div>
+        <svg class="w-8 h-8 sm:w-10 sm:h-10 text-slate-600 mb-1.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />
+        </svg>
+        <span class="text-[10px] sm:text-[11px] tracking-widest uppercase text-slate-500 font-bold">展示ケース #02 — 空席</span>
+        <span class="text-xs text-amber-400/90 font-semibold mt-0.5">『星夜の肖像』盗難現場</span>
+      </div>
+
+      <!-- 話者アイコン・立ち絵風バッジ -->
+      <div id="op-character-stage" class="mt-4 sm:mt-6 h-16 sm:h-20 flex items-center justify-center transition-all duration-300"></div>
+    </div>
+
+    <!-- 下部：テキストウィンドウ -->
+    <div class="max-w-4xl w-full mx-auto">
+      <div
+        id="op-textbox"
+        class="relative bg-[#131722]/95 hover:bg-[#161b28]/95 border border-slate-700/90 rounded-2xl p-4 sm:p-7 shadow-2xl transition min-h-[175px] sm:min-h-[195px] flex flex-col justify-between"
+      >
+        <div>
+          <div id="op-speaker-row" class="mb-2.5 flex items-center gap-2">
+            <span id="op-speaker-badge" class="inline-block px-3 py-1 rounded-md text-xs sm:text-sm font-bold tracking-wide bg-sky-500/20 text-sky-300 border border-sky-500/40">
+              — 事件の背景 —
+            </span>
+          </div>
+          <p id="op-text" class="text-sm sm:text-lg leading-relaxed text-slate-100 whitespace-pre-line"></p>
+        </div>
+
+        <div class="mt-4 flex items-center justify-between gap-3 pt-2.5 border-t border-slate-800/80">
+          <span class="text-[11px] sm:text-xs text-slate-400">
+            画面タップ / Space / Enter で進行
+          </span>
+          <div id="op-action-area" class="shrink-0">
+            <button
+              id="op-next-btn"
+              type="button"
+              class="px-4 py-2 rounded-xl bg-sky-500/20 hover:bg-sky-500/30 active:bg-sky-500/40 text-sky-300 border border-sky-400/50 font-bold text-xs sm:text-sm transition cursor-pointer"
+            >
+              次へ進む ▼
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ========================================================= -->
+  <!-- 2. ヘッダーバー -->
+  <!-- ========================================================= -->
+  <header class="bg-[#13161f] border-b border-slate-800 px-4 sm:px-6 py-2.5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 shrink-0">
+    <div class="flex items-center gap-2.5 flex-wrap">
+      <span id="header-case-badge" class="px-2.5 py-1 text-xs font-extrabold tracking-wider uppercase bg-sky-500/15 text-sky-400 border border-sky-500/30 rounded-md">
+        CASE #01
+      </span>
+      <h1 id="header-case-title" class="text-sm sm:text-base font-bold tracking-wide text-slate-100">
+        事件ファイル #01：深夜の美術館・絵画盗難事件
+      </h1>
+      <button
+        id="replay-op-btn"
+        type="button"
+        class="ml-1 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 hover:text-sky-300 text-xs font-bold border border-slate-700 transition cursor-pointer"
+        title="事件のオープニング（導入会話）をもう一度再生します"
+      >
+        <svg class="w-3.5 h-3.5 text-sky-400" fill="currentColor" viewBox="0 0 20 20">
+          <path d="M6.3 2.841A1.5 1.5 0 004 4.11V15.89a1.5 1.5 0 002.3 1.269l9.344-5.89a1.5 1.5 0 000-2.538L6.3 2.84z" />
+        </svg>
+        オープニング再生
+      </button>
+    </div>
+
+    <div class="flex items-center gap-2 flex-wrap">
+      <p class="hidden xl:block text-xs text-slate-400 mr-2">
+        ① <span class="text-amber-300 font-semibold">見取り図の部屋</span>をタップ → ② <span class="text-sky-400 underline decoration-dashed">下線語</span>収集 → ③ 空欄へ配置
+      </p>
+      <!-- プレイモード / JSONエディタモード切り替え -->
+      <div class="inline-flex rounded-xl bg-slate-900 p-1 border border-slate-700">
+        <button
+          id="mode-play-btn"
+          type="button"
+          class="px-3 py-1.5 rounded-lg text-xs font-extrabold transition cursor-pointer bg-sky-500 text-slate-950"
+        >
+          🎮 プレイ画面
+        </button>
+        <button
+          id="mode-edit-btn"
+          type="button"
+          class="px-3 py-1.5 rounded-lg text-xs font-extrabold transition cursor-pointer text-slate-300 hover:text-white"
+        >
+          🛠️ シナリオJSON編集
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- ========================================================= -->
+  <!-- 3. メイン2ペインエリア（プレイモード） -->
+  <!-- ========================================================= -->
+  <main id="play-view" class="flex-1 grid grid-cols-1 lg:grid-cols-12 gap-4 p-3 sm:p-4 overflow-y-auto lg:overflow-hidden">
+
+    <!-- 左ペイン：SVG見取り図探索 ＋ 調査資料アーカイブ -->
+    <div class="lg:col-span-6 flex flex-col gap-3.5 overflow-visible lg:overflow-hidden">
+
+      <!-- 上段：美術館 1F インタラクティブSVG見取り図（JSONから動的生成） -->
+      <section class="bg-[#161a23] border border-slate-800 rounded-xl shadow-xl overflow-hidden shrink-0">
+        <div class="px-4 py-2 bg-[#11141c] border-b border-slate-800 flex items-center justify-between">
+          <div class="flex items-center gap-2">
+            <svg class="w-4 h-4 text-amber-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 20l-5.447-2.724A1 1 0 013 16.382V5.618a1 1 0 011.447-.894L9 7m0 13l6-3m-6 3V7m6 10l4.553 2.276A1 1 0 0021 18.382V7.618a1 1 0 00-.553-.894L15 4m0 13V4m0 0L9 7" />
+            </svg>
+            <span id="map-header-title" class="font-bold text-xs sm:text-sm text-slate-200">現場見取り図（部屋をタップして調査）</span>
+          </div>
+          <span id="doc-unlock-counter" class="text-xs font-bold px-2.5 py-0.5 rounded-full bg-amber-500/15 text-amber-300 border border-amber-500/30">
+            発見資料: 0 / 3
+          </span>
+        </div>
+
+        <div class="p-3 bg-[#0f131a]">
+          <!-- SVGフロアマップコンテナ -->
+          <div id="svg-map-container" class="rounded-xl border border-slate-800 bg-[#121722] p-2"></div>
+
+          <!-- 探索ステータスバー -->
+          <div id="map-status-banner" class="mt-2 px-3 py-1.5 rounded-lg bg-slate-900/95 border border-slate-800 text-xs text-slate-300 flex items-center gap-2">
+            <span class="text-amber-400 font-bold shrink-0">▶ 探索状況：</span>
+            <span id="map-status-text" class="truncate">青く光る部屋をタップして資料を探しましょう！</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- 下段：調査資料タブ＆ビューア -->
+      <section class="bg-[#161a23] border border-slate-800 rounded-xl flex flex-col flex-1 overflow-hidden shadow-xl min-h-[300px] lg:min-h-0">
+        <div class="px-4 py-2 bg-[#11141c] border-b border-slate-800 flex items-center justify-between shrink-0">
+          <div class="flex items-center gap-2">
+            <svg class="w-4 h-4 text-sky-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+            </svg>
+            <span class="font-bold text-xs sm:text-sm text-slate-200">調査資料ファイル</span>
+          </div>
+          <span id="collect-counter" class="text-xs font-bold px-2.5 py-0.5 rounded-full bg-sky-500/15 text-sky-400 border border-sky-500/30">
+            収集語群: 0 / 9
+          </span>
+        </div>
+
+        <!-- 資料切り替えタブ（未発見はロック表示） -->
+        <div id="doc-tabs" class="flex bg-[#10131a] border-b border-slate-800 overflow-x-auto shrink-0"></div>
+
+        <!-- 資料本文ビューア -->
+        <div id="doc-viewer" class="p-4 sm:p-5 text-slate-200 text-sm sm:text-base leading-loose overflow-y-auto flex-1 space-y-3.5"></div>
+      </section>
+
+    </div>
+
+    <!-- 右ペイン：推論穴埋め＆語群ストック -->
+    <div class="lg:col-span-6 flex flex-col gap-3.5 overflow-visible lg:overflow-hidden">
+
+      <!-- 上段：真相の推論（穴埋めシート） -->
+      <section class="bg-[#161a23] border border-slate-800 rounded-xl flex flex-col shadow-xl shrink-0">
+        <div class="px-4 py-2.5 bg-[#11141c] border-b border-slate-800 flex items-center justify-between">
+          <div class="flex items-center gap-2">
+            <svg class="w-4 h-4 text-amber-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
+            </svg>
+            <span class="font-bold text-xs sm:text-sm text-slate-200">真相の推論シート</span>
+            <span class="hidden sm:inline text-xs text-slate-400">（選択中の空欄を再タップで解除）</span>
+          </div>
+          <button id="clear-slots-btn" type="button" class="text-xs font-medium px-3 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 transition cursor-pointer">
+            リセット
+          </button>
+        </div>
+
+        <div id="deduction-container" class="p-4 sm:p-5 bg-[#1a1e29] text-slate-100 text-sm sm:text-base leading-[2.45] rounded-b-xl"></div>
+      </section>
+
+      <!-- 下段：収集した語群ストック＆判定バー -->
+      <section class="bg-[#161a23] border border-slate-800 rounded-xl flex flex-col flex-1 shadow-xl overflow-hidden min-h-[290px] lg:min-h-0">
+        <div class="px-4 py-2.5 bg-[#11141c] border-b border-slate-800 flex items-center justify-between shrink-0">
+          <span class="font-bold text-xs sm:text-sm text-slate-200">収集した語群ストック</span>
+          <span class="text-xs text-slate-400">チップをタップして選択中の空欄へ配置</span>
+        </div>
+
+        <div class="p-4 flex-1 overflow-y-auto space-y-3.5">
+          <!-- カテゴリ：人物 -->
+          <div>
+            <div class="flex items-center gap-2 text-xs font-bold text-slate-400 mb-1.5">
+              <span class="w-2.5 h-2.5 rounded-full bg-blue-500"></span>
+              <span>人物</span>
+            </div>
+            <div id="inv-person" class="flex flex-wrap gap-2 min-h-[36px] p-2 rounded-lg bg-[#10131b] border border-slate-800/80"></div>
+          </div>
+
+          <!-- カテゴリ：物品・場所 -->
+          <div>
+            <div class="flex items-center gap-2 text-xs font-bold text-slate-400 mb-1.5">
+              <span class="w-2.5 h-2.5 rounded-full bg-emerald-500"></span>
+              <span>物品・場所</span>
+            </div>
+            <div id="inv-item" class="flex flex-wrap gap-2 min-h-[36px] p-2 rounded-lg bg-[#10131b] border border-slate-800/80"></div>
+          </div>
+
+          <!-- カテゴリ：行動・事象 -->
+          <div>
+            <div class="flex items-center gap-2 text-xs font-bold text-slate-400 mb-1.5">
+              <span class="w-2.5 h-2.5 rounded-full bg-amber-500"></span>
+              <span>行動・事象</span>
+            </div>
+            <div id="inv-action" class="flex flex-wrap gap-2 min-h-[36px] p-2 rounded-lg bg-[#10131b] border border-slate-800/80"></div>
+          </div>
+        </div>
+
+        <!-- 最下部：判定バー -->
+        <div class="px-4 py-3 bg-[#10131a] border-t border-slate-800 flex flex-col sm:flex-row sm:items-center justify-between gap-3 shrink-0">
+          <div id="feedback-msg" class="text-xs sm:text-sm font-bold text-slate-300">
+            まずは見取り図の部屋をタップして資料を探しましょう。
+          </div>
+          <button id="submit-answer-btn" type="button" class="w-full sm:w-auto px-6 py-2.5 bg-sky-500 hover:bg-sky-400 active:bg-sky-600 text-slate-950 font-extrabold text-sm rounded-lg shadow-lg shadow-sky-500/20 transition cursor-pointer shrink-0">
+            推理を確定する
+          </button>
+        </div>
+      </section>
+
+    </div>
+  </main>
+
+  <!-- ========================================================= -->
+  <!-- 4. 正解！大型モーダルダイアログ -->
+  <!-- ========================================================= -->
+  <div id="solved-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-slate-950/85 backdrop-blur-md transition-opacity">
+    <div id="solved-modal-card" class="relative w-full max-w-2xl bg-gradient-to-b from-[#1a2436] to-[#111622] border-2 border-emerald-400/70 rounded-3xl p-6 sm:p-9 shadow-2xl solved-glow text-center overflow-hidden">
+      <div class="pointer-events-none absolute -top-28 left-1/2 -translate-x-1/2 w-96 h-96 bg-emerald-500/20 rounded-full blur-3xl"></div>
+
+      <div class="relative">
+        <div class="inline-flex items-center gap-2 px-4 py-1.5 mb-3 rounded-full bg-emerald-500/20 border border-emerald-400/50 text-emerald-300 text-xs sm:text-sm font-extrabold tracking-widest uppercase">
+          <svg class="w-4 h-4 text-emerald-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7" />
+          </svg>
+          CASE SOLVED
+        </div>
+
+        <h2 class="text-3xl sm:text-5xl font-black tracking-tight text-transparent bg-clip-text bg-gradient-to-r from-emerald-300 via-teal-200 to-sky-300 mb-3">
+          正解！事件解決！
+        </h2>
+        <p class="text-xs sm:text-sm text-slate-300 mb-6">
+          見取り図から発見した全資料の証言とログの矛盾を突き止め、犯人の手口を完全に立証しました！
+        </p>
+
+        <!-- 完成した真相の振り返り -->
+        <div class="text-left bg-slate-950/75 border border-emerald-500/35 rounded-2xl p-4 sm:p-5 mb-4 shadow-inner">
+          <div class="text-xs font-extrabold text-emerald-400 mb-2 tracking-wide">
+            ▶ 立証された事件の真相
+          </div>
+          <p id="solved-summary-text" class="text-sm sm:text-base text-slate-100 leading-relaxed"></p>
+        </div>
+
+        <!-- 犯人とトリックの解説サマリー（JSON可変） -->
+        <div id="solved-cards-grid" class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-left mb-6"></div>
+
+        <!-- アクションボタン -->
+        <div class="flex flex-col sm:flex-row items-center justify-center gap-3">
+          <button
+            id="close-modal-btn"
+            type="button"
+            class="w-full sm:w-auto px-6 py-3 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 font-bold text-sm border border-slate-600 transition cursor-pointer"
+          >
+            資料を見直す
+          </button>
+          <button
+            id="restart-game-btn"
+            type="button"
+            class="w-full sm:w-auto px-7 py-3 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-400 hover:from-emerald-400 hover:to-teal-300 text-slate-950 font-extrabold text-sm shadow-lg shadow-emerald-500/30 transition cursor-pointer"
+          >
+            最初からやり直す
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ========================================================= -->
+  <!-- 5. シナリオJSONエディタ＆インポート/エクスポート画面 -->
+  <!-- ========================================================= -->
+  <section id="editor-view" class="hidden flex-1 grid-cols-1 lg:grid-cols-12 gap-4 p-3 sm:p-4 overflow-y-auto lg:overflow-hidden bg-[#0b0e14]">
+
+    <!-- 左側：GUIフォームエディタ（6つの可変要素を直感編集） -->
+    <div class="lg:col-span-7 bg-[#161a23] border border-slate-800 rounded-xl flex flex-col overflow-hidden shadow-xl">
+      <div class="px-4 py-2.5 bg-[#11141c] border-b border-slate-800 flex flex-wrap items-center justify-between gap-2 shrink-0">
+        <div class="flex items-center gap-2">
+          <span class="font-bold text-xs sm:text-sm text-sky-400">🛠️ シナリオ要素エディタ（フォーム編集）</span>
+        </div>
+        <div class="flex items-center gap-2">
+          <button id="ed-reset-default-btn" type="button" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-bold border border-slate-700 cursor-pointer">
+            初期事件に戻す
+          </button>
+          <button id="ed-apply-play-btn" type="button" class="px-3.5 py-1.5 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-xs font-extrabold shadow-md cursor-pointer">
+            ▶ 編集を反映してテストプレイ
+          </button>
+        </div>
+      </div>
+
+      <!-- エディタサブタブ -->
+      <div id="ed-subtabs" class="flex bg-[#10131a] border-b border-slate-800 overflow-x-auto shrink-0 text-xs font-bold">
+        <button type="button" data-edtab="meta" class="ed-tab-btn px-3.5 py-2.5 border-b-2 border-sky-400 text-sky-400 bg-[#161a23] whitespace-nowrap cursor-pointer">① 基本・解説</button>
+        <button type="button" data-edtab="opening" class="ed-tab-btn px-3.5 py-2.5 border-b-2 border-transparent text-slate-400 hover:text-white whitespace-nowrap cursor-pointer">② 導入会話</button>
+        <button type="button" data-edtab="map" class="ed-tab-btn px-3.5 py-2.5 border-b-2 border-transparent text-slate-400 hover:text-white whitespace-nowrap cursor-pointer">③ 探索箇所</button>
+        <button type="button" data-edtab="words" class="ed-tab-btn px-3.5 py-2.5 border-b-2 border-transparent text-slate-400 hover:text-white whitespace-nowrap cursor-pointer">④ 語群マスター</button>
+        <button type="button" data-edtab="docs" class="ed-tab-btn px-3.5 py-2.5 border-b-2 border-transparent text-slate-400 hover:text-white whitespace-nowrap cursor-pointer">⑤ 資料テキスト</button>
+        <button type="button" data-edtab="deduction" class="ed-tab-btn px-3.5 py-2.5 border-b-2 border-transparent text-slate-400 hover:text-white whitespace-nowrap cursor-pointer">⑥ 推論穴埋め＆正解</button>
+      </div>
+
+      <!-- フォーム編集コンテンツ描画エリア -->
+      <div id="ed-form-container" class="p-4 sm:p-5 overflow-y-auto flex-1 space-y-4 text-sm"></div>
+    </div>
+
+    <!-- 右側：生JSONプレビュー＆インポート/エクスポート -->
+    <div class="lg:col-span-5 bg-[#161a23] border border-slate-800 rounded-xl flex flex-col overflow-hidden shadow-xl min-h-[360px] lg:min-h-0">
+      <div class="px-4 py-2.5 bg-[#11141c] border-b border-slate-800 flex flex-wrap items-center justify-between gap-2 shrink-0">
+        <span class="font-bold text-xs sm:text-sm text-amber-300">📦 JSONデータ（Unity互換スキーマ）</span>
+        <div class="flex items-center gap-1.5 flex-wrap">
+          <label class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-bold border border-slate-600 cursor-pointer">
+            📂 JSON読込
+            <input id="json-file-input" type="file" accept=".json,application/json" class="hidden" />
+          </label>
+          <button id="json-download-btn" type="button" class="px-2.5 py-1 rounded-lg bg-sky-500/20 hover:bg-sky-500/30 text-sky-300 text-xs font-bold border border-sky-500/40 cursor-pointer">
+            💾 JSON保存
+          </button>
+          <button id="json-copy-btn" type="button" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-bold border border-slate-600 cursor-pointer">
+            📋 コピー
+          </button>
+        </div>
+      </div>
+
+      <div class="p-3 flex-1 flex flex-col gap-2.5 overflow-hidden bg-[#0e1118]">
+        <textarea
+          id="raw-json-textarea"
+          spellcheck="false"
+          class="w-full flex-1 bg-[#090c12] text-emerald-300 font-mono text-xs leading-relaxed p-3 rounded-lg border border-slate-800 focus:border-sky-500 focus:outline-none resize-none"
+        ></textarea>
+
+        <div class="flex items-center justify-between gap-2 shrink-0">
+          <span id="json-status-msg" class="text-xs text-slate-400 truncate">フォーム編集とリアルタイム同期中</span>
+          <button id="json-apply-raw-btn" type="button" class="px-3.5 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-extrabold cursor-pointer shrink-0">
+            テキストのJSONを反映
+          </button>
+        </div>
+      </div>
+    </div>
+
+  </section>
+
+<script>
+// ==========================================
+// 1. デフォルトシナリオJSON（Unity互換データモデル）
+// ==========================================
+const DEFAULT_CASE_JSON = {
+  caseId: "CASE #01",
+  title: "事件ファイル #01：深夜の美術館・絵画盗難事件",
+  mapTitle: "美術館 1F 見取り図（部屋をタップして調査）",
+  corridorLabel: "━━ 1F 中央連絡通路（防犯カメラ監視エリア） ━━",
+  openingFrameTitle: "展示ケース #02 — 空席",
+  openingFrameSubtitle: "『星夜の肖像』盗難現場",
+  // ① 導入（オープニング会話劇）
+  openingScript: [
+    {
+      type: "narration",
+      location: "11月12日 午前 07:30 — 市立近代美術館・第2展示室",
+      speaker: "NARRATION",
+      role: "",
+      color: "slate",
+      text: "今週末に控えた大規模特別展の目玉として、巨匠の幻の名画『星夜の肖像』が市立近代美術館へ運び込まれていた。\n厳重な警備体制が敷かれていたはずの展示室で、事件は深夜に起きた――。"
+    },
+    {
+      type: "dialogue",
+      location: "11月12日 午前 07:32 — 第2展示室・展示ケース前",
+      speaker: "黒田館長",
+      role: "美術館 館長",
+      color: "emerald",
+      text: "「ああ、なんということだ……！特別展の開幕を目前にして、一番の目玉である『星夜の肖像』が消えてしまうとは！」"
+    },
+    {
+      type: "dialogue",
+      location: "11月12日 午前 07:33 — 第2展示室・展示ケース前",
+      speaker: "調査員",
+      role: "特別調査員（あなた）",
+      color: "sky",
+      text: "「落ち着いてください、黒田館長。強化ガラスの展示ケースには傷ひとつ付いていませんね。外部から無理やりこじ開けた形跡がない。」"
+    },
+    {
+      type: "dialogue",
+      location: "11月12日 午前 07:34 — 第2展示室・展示ケース前",
+      speaker: "佐藤警備員",
+      role: "夜間警備担当",
+      color: "amber",
+      text: "「も、申し訳ありません……！深夜02:30の巡回で気づいたときには、すでにケースの鍵が開いていて……。防犯アラームも鳴りませんでした。」"
+    },
+    {
+      type: "dialogue",
+      location: "11月12日 午前 07:35 — 第2展示室・展示ケース前",
+      speaker: "黒田館長",
+      role: "美術館 館長",
+      color: "emerald",
+      text: "「展示室の鍵は厳重に管理していたはずだ。つまり、内部の事情を知る者の犯行か、あるいは別の手口があるのか……」"
+    },
+    {
+      type: "dialogue",
+      location: "11月12日 午前 07:36 — 第2展示室・展示ケース前",
+      speaker: "調査員",
+      role: "特別調査員（あなた）",
+      color: "sky",
+      text: "「館内の見取り図を拝借します。警備室や修復室、館長室の端末などを調べれば、昨夜の記録や手がかりが見つかるはずです。」"
+    },
+    {
+      type: "narration",
+      location: "11月12日 午前 07:40 — 美術館 1F 調査開始",
+      speaker: "NARRATION",
+      role: "",
+      color: "slate",
+      text: "まずは画面左上の『美術館 1F 見取り図』から気になる部屋をタップして調査しよう！\n発見した資料の中からキーワードを集め、事件当夜の真相を穴埋め推理で解き明かせ！"
+    }
+  ],
+  // ② 探索箇所（見取り図の部屋定義・座標と解放資料ID）
+  mapHotspots: [
+    {
+      roomId: "gallery",
+      icon: "🖼️",
+      name: "展示室（第2展示室・現場）",
+      subLabel: "『星夜の肖像』展示ケース — ガラス破損なし",
+      x: 16, y: 16, w: 336, h: 80,
+      unlockDocId: "",
+      inspectText: "【展示室・現場観察】ガラスケースに破壊痕なし。正規の鍵か合鍵で静かに開けられたようだ。他の部屋を調べよう！"
+    },
+    {
+      roomId: "security",
+      icon: "👮",
+      name: "警備室",
+      subLabel: "巡回記録デスク・監視モニター",
+      x: 364, y: 16, w: 220, h: 80,
+      unlockDocId: "doc1",
+      inspectText: "警備室のデスクから夜間巡回記録を発見した！"
+    },
+    {
+      roomId: "restoration",
+      icon: "🎨",
+      name: "修復室",
+      subLabel: "作品メンテナンス室・連絡ボード",
+      x: 16, y: 134, w: 276, h: 80,
+      unlockDocId: "doc2",
+      inspectText: "修復室のホワイトボードに重要な走り書きが残されていた！"
+    },
+    {
+      roomId: "director",
+      icon: "💻",
+      name: "館長室",
+      subLabel: "金庫保管庫・館内メールサーバー端末",
+      x: 304, y: 134, w: 280, h: 80,
+      unlockDocId: "doc3",
+      inspectText: "館長室のサーバー端末のゴミ箱から削除済みメールを復元した！"
+    }
+  ],
+  // ③ 語群マスター（ID・表示テキスト・カテゴリ）
+  wordsMaster: [
+    { id: "w_sato", text: "佐藤警備員", cat: "person" },
+    { id: "w_kuroda", text: "黒田館長", cat: "person" },
+    { id: "w_aoki", text: "青木修復士", cat: "person" },
+    { id: "w_masterkey", text: "マスターキー", cat: "item" },
+    { id: "w_sparekey", text: "予備の鍵", cat: "item" },
+    { id: "w_painting", text: "『星夜の肖像』", cat: "item" },
+    { id: "w_cutpower", text: "監視カメラを停止させ", cat: "action" },
+    { id: "w_swapped", text: "贋作とすり替え", cat: "action" },
+    { id: "w_napped", text: "仮眠をとっており", cat: "action" }
+  ],
+  // ④ 資料テキスト（Unity TextMeshPro互換の <link="wordId">表示語</link> 記法）
+  documents: [
+    {
+      id: "doc1",
+      title: "資料①：警備日誌",
+      metaLeft: "文書種別：夜間警備報告書（警備室の机より発見）",
+      metaRight: "記録日：11月12日 03:00提出",
+      body: "23:00 閉館後の最終施錠確認。第2展示室の目玉である<link=\"w_painting\">『星夜の肖像』</link>および強化ガラスケースに異常なし。\n01:00 警備室にて<link=\"w_sato\">佐藤警備員</link>が巡回任務を交代。なお、01:30〜02:15の間、激しい頭痛により警備室で<link=\"w_napped\">仮眠をとっており</link>、その間の監視モニター確認が途絶えていた。\n02:30 巡回再開時にガラスケースが解錠されているのを発見。ガラスの破壊痕はなく、<link=\"w_masterkey\">マスターキー</link>またはそれに類する合鍵が使用された形跡がある。"
+    },
+    {
+      id: "doc2",
+      title: "資料②：館内メモ",
+      metaLeft: "文書種別：ホワイトボード連絡メモ（修復室で発見）",
+      metaRight: "記録日：11月11日 夕方",
+      body: "・今週末の特別展に向け、<link=\"w_aoki\">青木修復士</link>が作品の保存状態と額縁の最終チェックを完了。\n・地下電気室の点検終了。監視カメラ系統の分電盤キーを所持しているのは<link=\"w_kuroda\">黒田館長</link>と保守業者のみ。\n・【重要】先週から館長室の金庫に保管していた展示室ケースの<link=\"w_sparekey\">予備の鍵</link>が見当たらないと館長が探していた。心当たりのある者は至急報告すること。"
+    },
+    {
+      id: "doc3",
+      title: "資料③：削除されたメール",
+      metaLeft: "送信者：青木修復士 ／ 発見場所：館長室PC・ゴミ箱",
+      metaRight: "送信日時：11月12日 02:08",
+      body: "「計画通り、先週金庫から抜き取っておいた<link=\"w_sparekey\">予備の鍵</link>を使って展示室へ侵入した。警備員が寝落ちしている隙に本物を運び出し、あらかじめ制作しておいた<link=\"w_swapped\">贋作とすり替え</link>てケースを閉めておいた。精巧に作ったから館長もしばらく気づくまい。\nなお、念のため事前に<link=\"w_cutpower\">監視カメラを停止させ</link>る工作はロックが固く失敗したが、警備員が熟睡していたおかげで映像を見られずに済んだよ。」"
+    }
+  ],
+  // ⑤ 推論の穴埋め文章と正解判定（type: "text" | "slot"）
+  deductionSentence: [
+    { type: "text", value: "事件当夜、" },
+    { type: "slot", correctWordId: "w_sato" },
+    { type: "text", value: "は警備室で" },
+    { type: "slot", correctWordId: "w_napped" },
+    { type: "text", value: "、その隙に真犯人である" },
+    { type: "slot", correctWordId: "w_aoki" },
+    { type: "text", value: "が、あらかじめ盗み出していた" },
+    { type: "slot", correctWordId: "w_sparekey" },
+    { type: "text", value: "を使って展示室に侵入し、名画を" },
+    { type: "slot", correctWordId: "w_swapped" },
+    { type: "text", value: "て盗み出した。" }
+  ],
+  // ⑥ クリア時のトリック解説カード
+  epilogueSummary: "見取り図から発見した全資料の証言とログの矛盾を突き止め、犯人の手口を完全に立証しました！",
+  epilogueCards: [
+    {
+      label: "真犯人",
+      headline: "青木修復士",
+      detail: "特別展の最終チェックと称して近づき、あらかじめ制作した贋作と本物をすり替えた。"
+    },
+    {
+      label: "侵入トリック",
+      headline: "盗み出した「予備の鍵」と警備の空白",
+      detail: "監視カメラ停止工作には失敗したものの、佐藤警備員が仮眠をとっていた01:30〜02:15の隙を突いた。"
+    }
+  ]
+};
+
+// 現在ロードされている可変シナリオデータ
+let caseData = JSON.parse(JSON.stringify(DEFAULT_CASE_JSON));
+
+// ==========================================
+// 2. ゲーム進行状態管理
+// ==========================================
+let unlockedDocIds = new Set();
+let newBadgeDocIds = new Set();
+let activeDocId = null;
+let collectedWordIds = new Set();
+let newlyCollectedId = null;
+let slotValues = {};
+let selectedSlotIndex = 0;
+
+let opLineIndex = 0;
+let opCharIndex = 0;
+let opTypingTimer = null;
+let opIsTyping = false;
+let opIsActive = false;
+let opLastAdvanceTime = 0;
+
+let currentEditorTab = "meta";
+
+// ユーティリティ：語群IDからオブジェクト取得
+function getWordById(wordId) {
+  return caseData.wordsMaster.find(w => w.id === wordId) || null;
+}
+
+// ユーティリティ：HTMLエスケープ
+function escapeHtml(str) {
+  if (typeof str !== "string") return "";
+  return str
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;");
+}
+
+// ユーティリティ：資料本文の <link="id">text</link> をクリック可能なHTMLへ変換
+function parseDocumentBodyToHtml(rawBody) {
+  const escaped = escapeHtml(rawBody);
+  const linked = escaped.replace(
+    /&lt;link=&quot;([^&]+?)&quot;&gt;([\s\S]*?)&lt;\/link&gt;/g,
+    (_, wordId, label) => `<span class="collectible" data-word="${wordId}">${label}</span>`
+  );
+  return linked
+    .split(/\n+/)
+    .filter(p => p.trim().length > 0)
+    .map(p => `<p>${p}</p>`)
+    .join("");
+}
+
+// ==========================================
+// 3. オープニング（ADVパート）制御
+// ==========================================
+function startOpening() {
+  if (!caseData.openingScript || caseData.openingScript.length === 0) {
+    finishOpening();
+    return;
+  }
+  opLineIndex = 0;
+  opIsActive = true;
+  const overlay = document.getElementById("opening-overlay");
+  overlay.classList.remove("hidden", "opacity-0", "pointer-events-none");
+  overlay.classList.add("flex", "opacity-100");
+  renderOpeningLine(0);
+}
+
+function renderOpeningLine(index) {
+  const script = caseData.openingScript || [];
+  const line = script[index];
+  if (!line) {
+    finishOpening();
+    return;
+  }
+
+  document.getElementById("op-location").textContent = line.location || caseData.title;
+  document.getElementById("op-progress").textContent = `${index + 1} / ${script.length}`;
+
+  const speakerBadge = document.getElementById("op-speaker-badge");
+  const charStage = document.getElementById("op-character-stage");
+  const textEl = document.getElementById("op-text");
+
+  if (line.type === "narration") {
+    speakerBadge.textContent = "— 事件の背景 —";
+    speakerBadge.className = "inline-block px-3 py-1 rounded-md text-xs font-bold tracking-widest bg-slate-800 text-slate-300 border border-slate-700";
+    textEl.className = "text-sm sm:text-lg leading-relaxed text-slate-200 italic font-serif whitespace-pre-line";
+    charStage.innerHTML = `
+      <div class="px-4 py-2 rounded-full bg-slate-900/75 border border-slate-800 text-xs text-slate-400 tracking-wider">
+        ${escapeHtml(caseData.caseId)} — ARCHIVE INTRO
+      </div>
+    `;
+  } else {
+    const colorStyles = {
+      sky: {
+        badge: "bg-sky-500/20 text-sky-300 border-sky-500/50",
+        avatar: "from-sky-500/30 to-blue-600/20 border-sky-400/50 text-sky-300"
+      },
+      emerald: {
+        badge: "bg-emerald-500/20 text-emerald-300 border-emerald-500/50",
+        avatar: "from-emerald-500/30 to-teal-600/20 border-emerald-400/50 text-emerald-300"
+      },
+      amber: {
+        badge: "bg-amber-500/20 text-amber-300 border-amber-500/50",
+        avatar: "from-amber-500/30 to-orange-600/20 border-amber-400/50 text-amber-300"
+      }
+    };
+    const st = colorStyles[line.color] || colorStyles.sky;
+
+    speakerBadge.textContent = line.speaker || "人物";
+    speakerBadge.className = `inline-block px-3.5 py-1 rounded-md text-xs sm:text-sm font-bold tracking-wide border ${st.badge}`;
+    textEl.className = "text-sm sm:text-lg leading-relaxed text-slate-100 font-medium whitespace-pre-line";
+
+    charStage.innerHTML = `
+      <div class="flex items-center gap-3.5 px-5 py-2.5 sm:py-3 rounded-2xl bg-gradient-to-b ${st.avatar} border backdrop-blur-md shadow-xl animate-pop">
+        <div class="w-10 h-10 sm:w-11 sm:h-11 rounded-full bg-slate-950/70 border border-white/15 flex items-center justify-center shrink-0">
+          <svg class="w-5 h-5 sm:w-6 sm:h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
+          </svg>
+        </div>
+        <div class="text-left">
+          <div class="text-sm sm:text-base font-bold text-white">${escapeHtml(line.speaker || "")}</div>
+          <div class="text-xs text-slate-300/80">${escapeHtml(line.role || "")}</div>
+        </div>
+      </div>
+    `;
+  }
+
+  updateOpeningActionUI(index, false);
+
+  clearInterval(opTypingTimer);
+  opCharIndex = 0;
+  opIsTyping = true;
+  textEl.textContent = "";
+  textEl.classList.add("typing-cursor");
+
+  const fullText = line.text || "";
+  opTypingTimer = setInterval(() => {
+    opCharIndex++;
+    textEl.textContent = fullText.slice(0, opCharIndex);
+    if (opCharIndex >= fullText.length) {
+      completeCurrentTyping();
+    }
+  }, 20);
+}
+
+function completeCurrentTyping() {
+  clearInterval(opTypingTimer);
+  opIsTyping = false;
+  const line = (caseData.openingScript || [])[opLineIndex];
+  const textEl = document.getElementById("op-text");
+  if (line) {
+    textEl.textContent = line.text || "";
+  }
+  textEl.classList.remove("typing-cursor");
+  updateOpeningActionUI(opLineIndex, true);
+}
+
+function updateOpeningActionUI(index, isLineFinished) {
+  const actionArea = document.getElementById("op-action-area");
+  const scriptLen = (caseData.openingScript || []).length;
+  const isLastLine = index >= scriptLen - 1;
+
+  if (isLastLine && isLineFinished) {
+    actionArea.innerHTML = `
+      <button
+        id="op-start-investigation-btn"
+        type="button"
+        class="px-5 py-2.5 rounded-xl bg-gradient-to-r from-sky-500 to-cyan-400 hover:from-sky-400 hover:to-cyan-300 text-slate-950 font-extrabold text-xs sm:text-sm shadow-lg shadow-sky-500/30 transition cursor-pointer animate-pop"
+      >
+        捜査を開始する（見取り図へ） ▶
+      </button>
+    `;
+    const startBtn = document.getElementById("op-start-investigation-btn");
+    if (startBtn) {
+      startBtn.addEventListener("click", (e) => {
+        e.stopPropagation();
+        finishOpening();
+      });
+    }
+  } else {
+    actionArea.innerHTML = `
+      <button
+        id="op-next-btn"
+        type="button"
+        class="px-4 py-2 rounded-xl bg-sky-500/20 hover:bg-sky-500/30 active:bg-sky-500/40 text-sky-300 border border-sky-400/50 font-bold text-xs sm:text-sm transition cursor-pointer"
+      >
+        ${isLineFinished ? "次へ進む ▼" : "全文表示 ▸"}
+      </button>
+    `;
+  }
+}
+
+function handleOpeningAdvance(e) {
+  if (!opIsActive) return;
+  if (e && e.target && e.target.closest("#op-skip-btn")) return;
+
+  const now = Date.now();
+  if (now - opLastAdvanceTime < 120) return;
+  opLastAdvanceTime = now;
+
+  if (opIsTyping) {
+    completeCurrentTyping();
+  } else {
+    const scriptLen = (caseData.openingScript || []).length;
+    if (opLineIndex < scriptLen - 1) {
+      opLineIndex++;
+      renderOpeningLine(opLineIndex);
+    } else {
+      finishOpening();
+    }
+  }
+}
+
+function finishOpening() {
+  opIsActive = false;
+  clearInterval(opTypingTimer);
+  opIsTyping = false;
+
+  const overlay = document.getElementById("opening-overlay");
+  overlay.classList.remove("opacity-100");
+  overlay.classList.add("opacity-0", "pointer-events-none");
+  setTimeout(() => {
+    overlay.classList.add("hidden");
+    overlay.classList.remove("flex");
+  }, 260);
+}
+
+// ==========================================
+// 4. SVG見取り図の動的生成＆資料アンロック処理
+// ==========================================
+function renderSvgMap() {
+  const container = document.getElementById("svg-map-container");
+  const hotspots = caseData.mapHotspots || [];
+
+  const roomsSvg = hotspots.map(spot => {
+    const hasUnlock = Boolean(spot.unlockDocId);
+    const isInvestigated = hasUnlock && unlockedDocIds.has(spot.unlockDocId);
+
+    let fill = "#182030";
+    let stroke = "#475569";
+    let pulseClass = "";
+    let badgeBg = "#1e293b";
+    let badgeStroke = "#475569";
+    let badgeTxtColor = "#cbd5e1";
+    let badgeLabel = "現場観察";
+
+    if (hasUnlock) {
+      if (isInvestigated) {
+        fill = "#0d2b24";
+        stroke = "#10b981";
+        badgeBg = "#10b981";
+        badgeStroke = "none";
+        badgeTxtColor = "#022c22";
+        badgeLabel = "調査済 ✓";
+      } else {
+        fill = "#0c2438";
+        stroke = "#38bdf8";
+        pulseClass = "svg-room-pulse";
+        badgeBg = "#38bdf8";
+        badgeStroke = "none";
+        badgeTxtColor = "#082f49";
+        badgeLabel = "未調査";
+      }
+    }
+
+    const bx = spot.x + spot.w - 78;
+    const by = spot.y + 9;
+
+    return `
+      <g class="svg-room" data-room="${escapeHtml(spot.roomId)}">
+        <rect x="${spot.x}" y="${spot.y}" width="${spot.w}" height="${spot.h}" rx="8" fill="${fill}" stroke="${stroke}" stroke-width="2.2" class="${pulseClass}" />
+        <text x="${spot.x + 14}" y="${spot.y + 26}" fill="#e2e8f0" font-size="13.5" font-weight="800">${escapeHtml(spot.icon || "📍")} ${escapeHtml(spot.name)}</text>
+        <text x="${spot.x + 14}" y="${spot.y + 46}" fill="#94a3b8" font-size="10.5">${escapeHtml(spot.subLabel || "")}</text>
+        <rect x="${bx}" y="${by}" width="66" height="20" rx="10" fill="${badgeBg}" stroke="${badgeStroke}" />
+        <text x="${bx + 33}" y="${by + 14}" text-anchor="middle" fill="${badgeTxtColor}" font-size="10" font-weight="900">${badgeLabel}</text>
+      </g>
+    `;
+  }).join("");
+
+  container.innerHTML = `
+    <svg viewBox="0 0 600 230" class="w-full h-auto select-none" role="img" aria-label="現場見取り図">
+      <rect x="6" y="6" width="588" height="218" rx="12" fill="#0d111a" stroke="#334155" stroke-width="2.5" />
+      <rect x="16" y="102" width="568" height="26" rx="4" fill="#161d2c" stroke="#1e293b" stroke-dasharray="4 4" />
+      <text x="300" y="119" text-anchor="middle" fill="#64748b" font-size="11" font-weight="700" letter-spacing="2">
+        ${escapeHtml(caseData.corridorLabel || "━━ 中央連絡通路 ━━")}
+      </text>
+      ${roomsSvg}
+    </svg>
+  `;
+
+  container.querySelectorAll(".svg-room").forEach(el => {
+    el.addEventListener("click", () => {
+      investigateRoom(el.dataset.room);
+    });
+  });
+}
+
+function investigateRoom(roomId) {
+  const spot = (caseData.mapHotspots || []).find(s => s.roomId === roomId);
+  if (!spot) return;
+
+  const statusText = document.getElementById("map-status-text");
+  const fb = document.getElementById("feedback-msg");
+
+  if (!spot.unlockDocId) {
+    statusText.textContent = spot.inspectText || `【${spot.name}】を観察した。`;
+    fb.textContent = spot.inspectText || `【${spot.name}】の観察完了。`;
+    fb.className = "text-xs sm:text-sm font-bold text-slate-300";
+    return;
+  }
+
+  const targetDoc = (caseData.documents || []).find(d => d.id === spot.unlockDocId);
+  if (!targetDoc) return;
+
+  const isFirstDiscovery = !unlockedDocIds.has(targetDoc.id);
+  if (isFirstDiscovery) {
+    unlockedDocIds.add(targetDoc.id);
+    newBadgeDocIds.add(targetDoc.id);
+    renderSvgMap();
+
+    const totalUnlockable = (caseData.documents || []).length;
+    document.getElementById("doc-unlock-counter").textContent =
+      `発見資料: ${unlockedDocIds.size} / ${totalUnlockable}`;
+
+    statusText.textContent = `🎉 【${spot.name}】${spot.inspectText || `「${targetDoc.title}」を発見！`}`;
+    fb.textContent = `新資料「${targetDoc.title}」を発見！下線付きのキーワードをタップして収集しよう。`;
+    fb.className = "text-xs sm:text-sm font-bold text-amber-300";
+  } else {
+    statusText.textContent = `【${spot.name}】は調査済みです。「${targetDoc.title}」を表示中。`;
+  }
+
+  selectDocumentTab(targetDoc.id);
+}
+
+function selectDocumentTab(docId) {
+  if (!unlockedDocIds.has(docId)) {
+    const spot = (caseData.mapHotspots || []).find(s => s.unlockDocId === docId);
+    const fb = document.getElementById("feedback-msg");
+    fb.textContent = `🔒 この資料はまだロックされています。見取り図の「${spot ? spot.name : "該当エリア"}」をタップして調査してください。`;
+    fb.className = "text-xs sm:text-sm font-bold text-amber-400";
+    return;
+  }
+  activeDocId = docId;
+  newBadgeDocIds.delete(docId);
+  renderTabs();
+  renderDocViewer();
+}
+
+function renderTabs() {
+  const tabsEl = document.getElementById("doc-tabs");
+  const docs = caseData.documents || [];
+
+  tabsEl.innerHTML = docs.map(doc => {
+    const isUnlocked = unlockedDocIds.has(doc.id);
+    const isActive = doc.id === activeDocId;
+    const hasNew = newBadgeDocIds.has(doc.id);
+    const linkedSpot = (caseData.mapHotspots || []).find(s => s.unlockDocId === doc.id);
+
+    if (!isUnlocked) {
+      return `
+        <button
+          type="button"
+          data-doc-tab="${escapeHtml(doc.id)}"
+          class="doc-tab-btn flex-1 py-2.5 px-3 text-xs sm:text-sm font-bold whitespace-nowrap border-b-2 border-transparent text-slate-600 bg-[#0d1017] hover:text-slate-400 transition cursor-pointer flex items-center justify-center gap-1.5"
+        >
+          <span>🔒</span>
+          <span>${escapeHtml(linkedSpot ? linkedSpot.name + "の資料" : doc.title)}</span>
+        </button>
+      `;
+    }
+
+    return `
+      <button
+        type="button"
+        data-doc-tab="${escapeHtml(doc.id)}"
+        class="doc-tab-btn flex-1 py-2.5 px-3 text-xs sm:text-sm font-bold whitespace-nowrap border-b-2 transition cursor-pointer flex items-center justify-center gap-1.5 ${
+          isActive
+            ? 'text-sky-400 border-sky-400 bg-[#161a23]'
+            : 'text-slate-300 border-transparent hover:text-white hover:bg-white/[0.03]'
+        }"
+      >
+        <span>${escapeHtml(doc.title)}</span>
+        ${hasNew ? '<span class="px-1.5 py-0.5 text-[10px] rounded bg-amber-500 text-slate-950 font-black">NEW</span>' : ''}
+      </button>
+    `;
+  }).join("");
+
+  tabsEl.querySelectorAll(".doc-tab-btn").forEach(btn => {
+    btn.addEventListener("click", () => {
+      selectDocumentTab(btn.dataset.docTab);
+    });
+  });
+}
+
+function renderDocViewer() {
+  const viewer = document.getElementById("doc-viewer");
+  if (!activeDocId) {
+    viewer.innerHTML = `
+      <div class="h-full flex flex-col items-center justify-center text-center py-8 px-4 text-slate-500">
+        <svg class="w-10 h-10 mb-2.5 text-slate-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.6" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
+        </svg>
+        <p class="text-sm font-bold text-slate-400 mb-1">資料はまだロックされています</p>
+        <p class="text-xs text-slate-500">上の見取り図で、青く光る部屋をタップして資料を発見しましょう。</p>
+      </div>
+    `;
+    return;
+  }
+
+  const doc = (caseData.documents || []).find(d => d.id === activeDocId);
+  if (!doc) return;
+
+  const metaHtml = (doc.metaLeft || doc.metaRight)
+    ? `<div class="p-3 rounded-lg bg-slate-900/80 border border-slate-800 text-xs text-slate-400 flex flex-wrap justify-between gap-2">
+         <span>${escapeHtml(doc.metaLeft || "")}</span>
+         <span>${escapeHtml(doc.metaRight || "")}</span>
+       </div>`
+    : "";
+
+  viewer.innerHTML = metaHtml + parseDocumentBodyToHtml(doc.body || "");
+  viewer.classList.remove("animate-pop");
+  void viewer.offsetWidth;
+  viewer.classList.add("animate-pop");
+
+  viewer.querySelectorAll(".collectible").forEach(el => {
+    const wordId = el.dataset.word;
+    if (collectedWordIds.has(wordId)) {
+      el.classList.add("collected");
+    }
+    el.addEventListener("click", () => collectWord(wordId));
+  });
+}
+
+// ==========================================
+// 5. 語群収集＆推論穴埋めロジック
+// ==========================================
+function collectWord(wordId) {
+  const wordObj = getWordById(wordId);
+  if (!wordObj) return;
+
+  if (!collectedWordIds.has(wordId)) {
+    collectedWordIds.add(wordId);
+    newlyCollectedId = wordId;
+    renderDocViewer();
+    updateInventoryUI();
+
+    const totalWords = (caseData.wordsMaster || []).length;
+    document.getElementById("collect-counter").textContent =
+      `収集語群: ${collectedWordIds.size} / ${totalWords}`;
+
+    const fb = document.getElementById("feedback-msg");
+    fb.textContent = `「${wordObj.text}」を語群ストックに追加しました。`;
+    fb.className = "text-xs sm:text-sm font-bold text-sky-400";
+  }
+}
+
+function renderDeduction() {
+  const container = document.getElementById("deduction-container");
+  container.innerHTML = "";
+  let slotCounter = 0;
+
+  (caseData.deductionSentence || []).forEach(part => {
+    if (part.type === "text") {
+      container.appendChild(document.createTextNode(part.value || ""));
+    } else if (part.type === "slot") {
+      const idx = slotCounter++;
+      const span = document.createElement("span");
+      span.className = "slot";
+      if (idx === selectedSlotIndex) span.classList.add("selected");
+
+      const assignedWordId = slotValues[idx];
+      const wordObj = assignedWordId ? getWordById(assignedWordId) : null;
+      if (wordObj) {
+        span.textContent = wordObj.text;
+        span.classList.add("filled", `cat-${wordObj.cat}`);
+      } else {
+        span.textContent = `空欄 ${idx + 1}`;
+      }
+
+      span.addEventListener("click", () => {
+        if (selectedSlotIndex === idx && slotValues[idx]) {
+          delete slotValues[idx];
+        }
+        selectedSlotIndex = idx;
+        renderDeduction();
+      });
+      container.appendChild(span);
+    }
+  });
+}
+
+function updateInventoryUI() {
+  const containers = {
+    person: document.getElementById("inv-person"),
+    item: document.getElementById("inv-item"),
+    action: document.getElementById("inv-action")
+  };
+
+  Object.entries(containers).forEach(([cat, el]) => {
+    el.innerHTML = "";
+    const wordsInCat = Array.from(collectedWordIds)
+      .map(id => getWordById(id))
+      .filter(w => w && w.cat === cat);
+
+    if (wordsInCat.length === 0) {
+      el.innerHTML = `<span class="text-xs text-slate-600 py-1 px-2">未収集（資料内の下線語をタップ）</span>`;
+      return;
+    }
+
+    wordsInCat.forEach(wordObj => {
+      const chip = document.createElement("button");
+      chip.type = "button";
+      chip.className = `chip ${wordObj.cat} ${wordObj.id === newlyCollectedId ? 'animate-pop' : ''}`;
+      chip.textContent = wordObj.text;
+      chip.addEventListener("click", () => assignWordToSelectedSlot(wordObj.id));
+      el.appendChild(chip);
+    });
+  });
+
+  newlyCollectedId = null;
+}
+
+function assignWordToSelectedSlot(wordId) {
+  if (selectedSlotIndex === null) return;
+  slotValues[selectedSlotIndex] = wordId;
+
+  const totalSlots = (caseData.deductionSentence || []).filter(p => p.type === "slot").length;
+  for (let i = 1; i <= totalSlots; i++) {
+    const nextIdx = (selectedSlotIndex + i) % totalSlots;
+    if (!slotValues[nextIdx]) {
+      selectedSlotIndex = nextIdx;
+      break;
+    }
+  }
+  renderDeduction();
+}
+
+function clearAllSlots() {
+  slotValues = {};
+  selectedSlotIndex = 0;
+  const fb = document.getElementById("feedback-msg");
+  fb.textContent = "空欄をすべてリセットしました。";
+  fb.className = "text-xs sm:text-sm font-bold text-slate-400";
+  renderDeduction();
+}
+
+function checkAnswer() {
+  const slots = (caseData.deductionSentence || []).filter(p => p.type === "slot");
+  const fb = document.getElementById("feedback-msg");
+
+  if (slots.length === 0) {
+    fb.textContent = "※穴埋めスロットが設定されていません。";
+    return;
+  }
+
+  for (let i = 0; i < slots.length; i++) {
+    if (!slotValues[i]) {
+      fb.textContent = "※すべての空欄に語群をはめ込んでから確定してください。";
+      fb.className = "text-xs sm:text-sm font-bold text-amber-400";
+      selectedSlotIndex = i;
+      renderDeduction();
+      return;
+    }
+  }
+
+  let wrongCount = 0;
+  slots.forEach((slotObj, idx) => {
+    if (slotValues[idx] !== slotObj.correctWordId) {
+      wrongCount++;
+    }
+  });
+
+  if (wrongCount === 0) {
+    fb.textContent = "🎉 見事！すべての矛盾が解消され、事件の真相が解明されました！";
+    fb.className = "text-xs sm:text-sm font-bold text-emerald-400";
+    openSolvedModal();
+  } else {
+    fb.textContent = `❌ 推理に矛盾があります（現在 ${wrongCount} 箇所が間違っています）`;
+    fb.className = "text-xs sm:text-sm font-bold text-rose-400";
+  }
+}
+
+// ==========================================
+// 6. 正解モーダル＆シナリオ適用・完全リセット
+// ==========================================
+function openSolvedModal() {
+  const summaryEl = document.getElementById("solved-summary-text");
+  let slotIdx = 0;
+  summaryEl.innerHTML = (caseData.deductionSentence || []).map(part => {
+    if (part.type === "text") {
+      return escapeHtml(part.value || "");
+    } else {
+      const wordObj = getWordById(slotValues[slotIdx++]);
+      const txt = wordObj ? wordObj.text : "";
+      return `<span class="inline-block px-2 py-0.5 mx-0.5 rounded bg-emerald-500/20 text-emerald-300 border border-emerald-400/40 font-bold">${escapeHtml(txt)}</span>`;
+    }
+  }).join("");
+
+  const cardsGrid = document.getElementById("solved-cards-grid");
+  cardsGrid.innerHTML = (caseData.epilogueCards || []).map((c, idx) => {
+    const labelColor = idx % 2 === 0 ? "text-blue-400" : "text-emerald-400";
+    return `
+      <div class="bg-slate-900/80 border border-slate-700/80 rounded-xl p-3.5">
+        <div class="text-[11px] font-bold ${labelColor} uppercase tracking-wider mb-1">${escapeHtml(c.label || "")}</div>
+        <div class="text-sm font-bold text-white">${escapeHtml(c.headline || "")}</div>
+        <p class="text-xs text-slate-400 mt-1">${escapeHtml(c.detail || "")}</p>
+      </div>
+    `;
+  }).join("");
+
+  const modal = document.getElementById("solved-modal");
+  const card = document.getElementById("solved-modal-card");
+  modal.classList.remove("hidden");
+  modal.classList.add("flex");
+  card.classList.remove("animate-modal");
+  void card.offsetWidth;
+  card.classList.add("animate-modal");
+}
+
+function closeSolvedModal() {
+  const modal = document.getElementById("solved-modal");
+  modal.classList.add("hidden");
+  modal.classList.remove("flex");
+}
+
+function applyCaseDataToGame(playOpening = true) {
+  closeSolvedModal();
+  unlockedDocIds.clear();
+  newBadgeDocIds.clear();
+  activeDocId = null;
+  collectedWordIds.clear();
+  newlyCollectedId = null;
+  slotValues = {};
+  selectedSlotIndex = 0;
+
+  // タイトル・ヘッダー・見取り図タイトル更新
+  document.title = caseData.title || "語群選択型 謎解きゲーム";
+  document.getElementById("header-case-badge").textContent = caseData.caseId || "CASE";
+  document.getElementById("header-case-title").textContent = caseData.title || "";
+  document.getElementById("map-header-title").textContent = caseData.mapTitle || "現場見取り図（部屋をタップして調査）";
+
+  // オープニング枠表示更新
+  const opFrameTitle = document.querySelector("#opening-overlay span.uppercase");
+  const opFrameSub = document.querySelector("#opening-overlay span.text-amber-400\\/90");
+  if (opFrameTitle) opFrameTitle.textContent = caseData.openingFrameTitle || "CASE SCENE";
+  if (opFrameSub) opFrameSub.textContent = caseData.openingFrameSubtitle || caseData.title || "";
+
+  // バッジカウンター初期化
+  const totalDocs = (caseData.documents || []).length;
+  const totalWords = (caseData.wordsMaster || []).length;
+  document.getElementById("doc-unlock-counter").textContent = `発見資料: 0 / ${totalDocs}`;
+  document.getElementById("collect-counter").textContent = `収集語群: 0 / ${totalWords}`;
+  document.getElementById("map-status-text").textContent = "青く光る部屋をタップして資料を探しましょう！";
+
+  // もし探索箇所でアンロック不要（最初から解放）にしたい資料があれば自動解放
+  const mappedDocIds = new Set((caseData.mapHotspots || []).map(s => s.unlockDocId).filter(Boolean));
+  (caseData.documents || []).forEach(doc => {
+    if (!mappedDocIds.has(doc.id)) {
+      unlockedDocIds.add(doc.id);
+      if (!activeDocId) activeDocId = doc.id;
+    }
+  });
+  document.getElementById("doc-unlock-counter").textContent = `発見資料: ${unlockedDocIds.size} / ${totalDocs}`;
+
+  const fb = document.getElementById("feedback-msg");
+  fb.textContent = "まずは見取り図の部屋をタップして資料を探しましょう。";
+  fb.className = "text-xs sm:text-sm font-bold text-slate-300";
+
+  renderSvgMap();
+  renderTabs();
+  renderDocViewer();
+  renderDeduction();
+  updateInventoryUI();
+
+  if (playOpening) {
+    startOpening();
+  }
+}
+
+function restartGame() {
+  applyCaseDataToGame(true);
+}
+
+// ==========================================
+// 7. JSONシナリオエディタ＆インポート/エクスポート機能
+// ==========================================
+function switchAppMode(mode) {
+  const playView = document.getElementById("play-view");
+  const editorView = document.getElementById("editor-view");
+  const playBtn = document.getElementById("mode-play-btn");
+  const editBtn = document.getElementById("mode-edit-btn");
+
+  if (mode === "editor") {
+    finishOpening();
+    playView.classList.add("hidden");
+    editorView.classList.remove("hidden");
+    editorView.classList.add("grid");
+
+    playBtn.className = "px-3 py-1.5 rounded-lg text-xs font-extrabold transition cursor-pointer text-slate-300 hover:text-white";
+    editBtn.className = "px-3 py-1.5 rounded-lg text-xs font-extrabold transition cursor-pointer bg-sky-500 text-slate-950";
+
+    syncJsonTextarea();
+    renderEditorForm();
+  } else {
+    editorView.classList.add("hidden");
+    editorView.classList.remove("grid");
+    playView.classList.remove("hidden");
+
+    playBtn.className = "px-3 py-1.5 rounded-lg text-xs font-extrabold transition cursor-pointer bg-sky-500 text-slate-950";
+    editBtn.className = "px-3 py-1.5 rounded-lg text-xs font-extrabold transition cursor-pointer text-slate-300 hover:text-white";
+  }
+}
+
+function syncJsonTextarea(msg = "フォーム編集と同期しました") {
+  const ta = document.getElementById("raw-json-textarea");
+  ta.value = JSON.stringify(caseData, null, 2);
+  const st = document.getElementById("json-status-msg");
+  if (st) {
+    st.textContent = msg;
+    st.className = "text-xs text-slate-400 truncate";
+  }
+}
+
+function renderEditorForm() {
+  // サブタブの見た目更新
+  document.querySelectorAll(".ed-tab-btn").forEach(btn => {
+    const isActive = btn.dataset.edtab === currentEditorTab;
+    btn.className = isActive
+      ? "ed-tab-btn px-3.5 py-2.5 border-b-2 border-sky-400 text-sky-400 bg-[#161a23] whitespace-nowrap cursor-pointer"
+      : "ed-tab-btn px-3.5 py-2.5 border-b-2 border-transparent text-slate-400 hover:text-white whitespace-nowrap cursor-pointer";
+  });
+
+  const box = document.getElementById("ed-form-container");
+
+  // ① 基本情報・クリア解説
+  if (currentEditorTab === "meta") {
+    const cardsHtml = (caseData.epilogueCards || []).map((card, i) => `
+      <div class="p-3 rounded-lg bg-slate-900 border border-slate-800 space-y-2">
+        <div class="flex justify-between items-center">
+          <span class="text-xs font-bold text-emerald-400">解説カード #${i + 1}</span>
+          <button type="button" data-del-card="${i}" class="text-xs text-rose-400 hover:underline cursor-pointer">削除</button>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+          <input type="text" data-card-field="label" data-idx="${i}" value="${escapeHtml(card.label)}" placeholder="ラベル（例：真犯人）" class="bg-slate-950 border border-slate-700 rounded px-2.5 py-1.5 text-xs text-white" />
+          <input type="text" data-card-field="headline" data-idx="${i}" value="${escapeHtml(card.headline)}" placeholder="見出し" class="bg-slate-950 border border-slate-700 rounded px-2.5 py-1.5 text-xs text-white" />
+        </div>
+        <textarea data-card-field="detail" data-idx="${i}" rows="2" placeholder="解説文" class="w-full bg-slate-950 border border-slate-700 rounded px-2.5 py-1.5 text-xs text-white">${escapeHtml(card.detail)}</textarea>
+      </div>
+    `).join("");
+
+    box.innerHTML = `
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+        <div>
+          <label class="block text-xs font-bold text-slate-400 mb-1">事件ID</label>
+          <input id="ed-case-id" type="text" value="${escapeHtml(caseData.caseId)}" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-xs text-white" />
+        </div>
+        <div class="sm:col-span-2">
+          <label class="block text-xs font-bold text-slate-400 mb-1">事件タイトル</label>
+          <input id="ed-case-title" type="text" value="${escapeHtml(caseData.title)}" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-xs text-white" />
+        </div>
+      </div>
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+        <div>
+          <label class="block text-xs font-bold text-slate-400 mb-1">見取り図ヘッダー</label>
+          <input id="ed-map-title" type="text" value="${escapeHtml(caseData.mapTitle)}" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-xs text-white" />
+        </div>
+        <div>
+          <label class="block text-xs font-bold text-slate-400 mb-1">見取り図中央通路ラベル</label>
+          <input id="ed-corridor-label" type="text" value="${escapeHtml(caseData.corridorLabel)}" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-xs text-white" />
+        </div>
+      </div>
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+        <div>
+          <label class="block text-xs font-bold text-slate-400 mb-1">OP額縁バッジ</label>
+          <input id="ed-op-ftitle" type="text" value="${escapeHtml(caseData.openingFrameTitle)}" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-xs text-white" />
+        </div>
+        <div>
+          <label class="block text-xs font-bold text-slate-400 mb-1">OP額縁サブタイトル</label>
+          <input id="ed-op-fsub" type="text" value="${escapeHtml(caseData.openingFrameSubtitle)}" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-xs text-white" />
+        </div>
+      </div>
+      <div class="space-y-2 pt-2 border-t border-slate-800">
+        <div class="flex justify-between items-center">
+          <span class="text-xs font-bold text-slate-300">クリアモーダル解説カード</span>
+          <button id="ed-add-card-btn" type="button" class="px-2.5 py-1 rounded bg-sky-500/20 text-sky-300 border border-sky-500/40 text-xs font-bold cursor-pointer">+ カード追加</button>
+        </div>
+        ${cardsHtml}
+      </div>
+    `;
+
+    box.querySelector("#ed-case-id").oninput = e => { caseData.caseId = e.target.value; syncJsonTextarea(); };
+    box.querySelector("#ed-case-title").oninput = e => { caseData.title = e.target.value; syncJsonTextarea(); };
+    box.querySelector("#ed-map-title").oninput = e => { caseData.mapTitle = e.target.value; syncJsonTextarea(); };
+    box.querySelector("#ed-corridor-label").oninput = e => { caseData.corridorLabel = e.target.value; syncJsonTextarea(); };
+    box.querySelector("#ed-op-ftitle").oninput = e => { caseData.openingFrameTitle = e.target.value; syncJsonTextarea(); };
+    box.querySelector("#ed-op-fsub").oninput = e => { caseData.openingFrameSubtitle = e.target.value; syncJsonTextarea(); };
+
+    box.querySelectorAll("[data-card-field]").forEach(el => {
+      el.oninput = e => {
+        const idx = Number(e.target.dataset.idx);
+        caseData.epilogueCards[idx][e.target.dataset.cardField] = e.target.value;
+        syncJsonTextarea();
+      };
+    });
+    box.querySelectorAll("[data-del-card]").forEach(btn => {
+      btn.onclick = () => {
+        caseData.epilogueCards.splice(Number(btn.dataset.delCard), 1);
+        syncJsonTextarea();
+        renderEditorForm();
+      };
+    });
+    box.querySelector("#ed-add-card-btn").onclick = () => {
+      caseData.epilogueCards.push({ label: "ポイント", headline: "新見出し", detail: "解説文を入力" });
+      syncJsonTextarea();
+      renderEditorForm();
+    };
+  }
+
+  // ② 導入会話（オープニング）
+  else if (currentEditorTab === "opening") {
+    const linesHtml = (caseData.openingScript || []).map((line, i) => `
+      <div class="p-3 rounded-lg bg-slate-900 border border-slate-800 space-y-2">
+        <div class="flex justify-between items-center">
+          <span class="text-xs font-bold text-sky-400">行 #${i + 1}</span>
+          <button type="button" data-del-op="${i}" class="text-xs text-rose-400 hover:underline cursor-pointer">削除</button>
+        </div>
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
+          <select data-op-field="type" data-idx="${i}" class="bg-slate-950 border border-slate-700 rounded px-2 py-1.5 text-xs text-white">
+            <option value="narration" ${line.type === "narration" ? "selected" : ""}>ナレーション</option>
+            <option value="dialogue" ${line.type === "dialogue" ? "selected" : ""}>人物会話</option>
+          </select>
+          <input type="text" data-op-field="speaker" data-idx="${i}" value="${escapeHtml(line.speaker)}" placeholder="話者名" class="bg-slate-950 border border-slate-700 rounded px-2 py-1.5 text-xs text-white" />
+          <input type="text" data-op-field="role" data-idx="${i}" value="${escapeHtml(line.role || "")}" placeholder="肩書き" class="bg-slate-950 border border-slate-700 rounded px-2 py-1.5 text-xs text-white" />
+          <select data-op-field="color" data-idx="${i}" class="bg-slate-950 border border-slate-700 rounded px-2 py-1.5 text-xs text-white">
+            <option value="sky" ${line.color === "sky" ? "selected" : ""}>青 (sky)</option>
+            <option value="emerald" ${line.color === "emerald" ? "selected" : ""}>緑 (emerald)</option>
+            <option value="amber" ${line.color === "amber" ? "selected" : ""}>黄 (amber)</option>
+            <option value="slate" ${line.color === "slate" ? "selected" : ""}>灰 (slate)</option>
+          </select>
+        </div>
+        <input type="text" data-op-field="location" data-idx="${i}" value="${escapeHtml(line.location || "")}" placeholder="日時・場所バー" class="w-full bg-slate-950 border border-slate-700 rounded px-2.5 py-1.5 text-xs text-slate-300" />
+        <textarea data-op-field="text" data-idx="${i}" rows="2" placeholder="セリフ・ナレーション本文" class="w-full bg-slate-950 border border-slate-700 rounded px-2.5 py-1.5 text-xs text-white">${escapeHtml(line.text)}</textarea>
+      </div>
+    `).join("");
+
+    box.innerHTML = `
+      <div class="flex justify-between items-center">
+        <span class="text-xs text-slate-400">ゲーム起動時に再生されるテキスト演出を編集します。</span>
+        <button id="ed-add-op-btn" type="button" class="px-3 py-1.5 rounded-lg bg-sky-500/20 text-sky-300 border border-sky-500/40 text-xs font-bold cursor-pointer">+ セリフ行を追加</button>
+      </div>
+      ${linesHtml}
+    `;
+
+    box.querySelectorAll("[data-op-field]").forEach(el => {
+      const handler = e => {
+        const idx = Number(e.target.dataset.idx);
+        caseData.openingScript[idx][e.target.dataset.opField] = e.target.value;
+        syncJsonTextarea();
+      };
+      el.oninput = handler;
+      el.onchange = handler;
+    });
+    box.querySelectorAll("[data-del-op]").forEach(btn => {
+      btn.onclick = () => {
+        caseData.openingScript.splice(Number(btn.dataset.delOp), 1);
+        syncJsonTextarea();
+        renderEditorForm();
+      };
+    });
+    box.querySelector("#ed-add-op-btn").onclick = () => {
+      const prev = caseData.openingScript[caseData.openingScript.length - 1];
+      caseData.openingScript.push({
+        type: "dialogue",
+        location: prev ? prev.location : "現場",
+        speaker: "調査員",
+        role: "特別調査員",
+        color: "sky",
+        text: "新しいセリフを入力してください。"
+      });
+      syncJsonTextarea();
+      renderEditorForm();
+    };
+  }
+
+  // ③ 探索箇所（見取り図ホットスポット）
+  else if (currentEditorTab === "map") {
+    const docOptions = (caseData.documents || []).map(d =>
+      `<option value="${escapeHtml(d.id)}">${escapeHtml(d.id)} (${escapeHtml(d.title)})</option>`
+    ).join("");
+
+    const spotsHtml = (caseData.mapHotspots || []).map((spot, i) => `
+      <div class="p-3 rounded-lg bg-slate-900 border border-slate-800 space-y-2">
+        <div class="flex justify-between items-center">
+          <span class="text-xs font-bold text-amber-300">探索エリア #${i + 1} (${escapeHtml(spot.roomId)})</span>
+          <button type="button" data-del-spot="${i}" class="text-xs text-rose-400 hover:underline cursor-pointer">削除</button>
+        </div>
+        <div class="grid grid-cols-4 gap-2">
+          <input type="text" data-spot-field="icon" data-idx="${i}" value="${escapeHtml(spot.icon)}" placeholder="絵文字" class="bg-slate-950 border border-slate-700 rounded px-2 py-1.5 text-xs text-white" />
+          <input type="text" data-spot-field="roomId" data-idx="${i}" value="${escapeHtml(spot.roomId)}" placeholder="部屋ID" class="bg-slate-950 border border-slate-700 rounded px-2 py-1.5 text-xs text-white" />
+          <input type="text" data-spot-field="name" data-idx="${i}" value="${escapeHtml(spot.name)}" placeholder="部屋名" class="col-span-2 bg-slate-950 border border-slate-700 rounded px-2 py-1.5 text-xs text-white" />
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+          <input type="text" data-spot-field="subLabel" data-idx="${i}" value="${escapeHtml(spot.subLabel)}" placeholder="サブ説明" class="bg-slate-950 border border-slate-700 rounded px-2 py-1.5 text-xs text-slate-300" />
+          <select data-spot-field="unlockDocId" data-idx="${i}" class="bg-slate-950 border border-slate-700 rounded px-2 py-1.5 text-xs text-sky-300">
+            <option value="">（資料解放なし・観察のみ）</option>
+            ${(caseData.documents || []).map(d =>
+              `<option value="${escapeHtml(d.id)}" ${spot.unlockDocId === d.id ? "selected" : ""}>解放: ${escapeHtml(d.title)}</option>`
+            ).join("")}
+          </select>
+        </div>
+        <div class="grid grid-cols-4 gap-2">
+          <label class="text-[11px] text-slate-400">X <input type="number" data-spot-num="x" data-idx="${i}" value="${spot.x}" class="w-full bg-slate-950 border border-slate-700 rounded px-2 py-1 text-xs text-white" /></label>
+          <label class="text-[11px] text-slate-400">Y <input type="number" data-spot-num="y" data-idx="${i}" value="${spot.y}" class="w-full bg-slate-950 border border-slate-700 rounded px-2 py-1 text-xs text-white" /></label>
+          <label class="text-[11px] text-slate-400">幅W <input type="number" data-spot-num="w" data-idx="${i}" value="${spot.w}" class="w-full bg-slate-950 border border-slate-700 rounded px-2 py-1 text-xs text-white" /></label>
+          <label class="text-[11px] text-slate-400">高H <input type="number" data-spot-num="h" data-idx="${i}" value="${spot.h}" class="w-full bg-slate-950 border border-slate-700 rounded px-2 py-1 text-xs text-white" /></label>
+        </div>
+        <input type="text" data-spot-field="inspectText" data-idx="${i}" value="${escapeHtml(spot.inspectText)}" placeholder="タップ時の調査メッセージ" class="w-full bg-slate-950 border border-slate-700 rounded px-2.5 py-1.5 text-xs text-white" />
+      </div>
+    `).join("");
+
+    box.innerHTML = `
+      <div class="flex justify-between items-center">
+        <span class="text-xs text-slate-400">見取り図（SVG 600×230座標）の部屋配置と解放される資料を紐付けます。</span>
+        <button id="ed-add-spot-btn" type="button" class="px-3 py-1.5 rounded-lg bg-sky-500/20 text-sky-300 border border-sky-500/40 text-xs font-bold cursor-pointer">+ 探索箇所を追加</button>
+      </div>
+      ${spotsHtml}
+    `;
+
+    box.querySelectorAll("[data-spot-field]").forEach(el => {
+      const handler = e => {
+        const idx = Number(e.target.dataset.idx);
+        caseData.mapHotspots[idx][e.target.dataset.spotField] = e.target.value;
+        syncJsonTextarea();
+      };
+      el.oninput = handler;
+      el.onchange = handler;
+    });
+    box.querySelectorAll("[data-spot-num]").forEach(el => {
+      el.oninput = e => {
+        const idx = Number(e.target.dataset.idx);
+        caseData.mapHotspots[idx][e.target.dataset.spotNum] = Number(e.target.value) || 0;
+        syncJsonTextarea();
+      };
+    });
+    box.querySelectorAll("[data-del-spot]").forEach(btn => {
+      btn.onclick = () => {
+        caseData.mapHotspots.splice(Number(btn.dataset.delSpot), 1);
+        syncJsonTextarea();
+        renderEditorForm();
+      };
+    });
+    box.querySelector("#ed-add-spot-btn").onclick = () => {
+      caseData.mapHotspots.push({
+        roomId: "room_" + (caseData.mapHotspots.length + 1),
+        icon: "🔍",
+        name: "新しい部屋",
+        subLabel: "調査エリア",
+        x: 20, y: 134, w: 180, h: 80,
+        unlockDocId: "",
+        inspectText: "室内を詳しく調査した。"
+      });
+      syncJsonTextarea();
+      renderEditorForm();
+    };
+  }
+
+  // ④ 語群マスター
+  else if (currentEditorTab === "words") {
+    const wordsHtml = (caseData.wordsMaster || []).map((w, i) => `
+      <div class="grid grid-cols-12 gap-2 items-center bg-slate-900 p-2 rounded-lg border border-slate-800">
+        <input type="text" data-word-field="id" data-idx="${i}" value="${escapeHtml(w.id)}" placeholder="語群ID" class="col-span-4 bg-slate-950 border border-slate-700 rounded px-2.5 py-1.5 text-xs font-mono text-sky-300" />
+        <input type="text" data-word-field="text" data-idx="${i}" value="${escapeHtml(w.text)}" placeholder="表示単語" class="col-span-4 bg-slate-950 border border-slate-700 rounded px-2.5 py-1.5 text-xs text-white font-bold" />
+        <select data-word-field="cat" data-idx="${i}" class="col-span-3 bg-slate-950 border border-slate-700 rounded px-2 py-1.5 text-xs text-white">
+          <option value="person" ${w.cat === "person" ? "selected" : ""}>人物 (青)</option>
+          <option value="item" ${w.cat === "item" ? "selected" : ""}>物品・場所 (緑)</option>
+          <option value="action" ${w.cat === "action" ? "selected" : ""}>行動・事象 (黄)</option>
+        </select>
+        <button type="button" data-del-word="${i}" class="col-span-1 text-center text-xs text-rose-400 hover:text-rose-300 font-bold cursor-pointer">✕</button>
+      </div>
+    `).join("");
+
+    box.innerHTML = `
+      <div class="flex justify-between items-center">
+        <span class="text-xs text-slate-400">資料から収集し、穴埋めに使うキーワード一覧です（ダミー語群も登録可）。</span>
+        <button id="ed-add-word-btn" type="button" class="px-3 py-1.5 rounded-lg bg-sky-500/20 text-sky-300 border border-sky-500/40 text-xs font-bold cursor-pointer">+ 語群を追加</button>
+      </div>
+      <div class="space-y-2">${wordsHtml}</div>
+    `;
+
+    box.querySelectorAll("[data-word-field]").forEach(el => {
+      const handler = e => {
+        const idx = Number(e.target.dataset.idx);
+        caseData.wordsMaster[idx][e.target.dataset.wordField] = e.target.value;
+        syncJsonTextarea();
+      };
+      el.oninput = handler;
+      el.onchange = handler;
+    });
+    box.querySelectorAll("[data-del-word]").forEach(btn => {
+      btn.onclick = () => {
+        caseData.wordsMaster.splice(Number(btn.dataset.delWord), 1);
+        syncJsonTextarea();
+        renderEditorForm();
+      };
+    });
+    box.querySelector("#ed-add-word-btn").onclick = () => {
+      caseData.wordsMaster.push({
+        id: "w_new_" + (caseData.wordsMaster.length + 1),
+        text: "新しい語群",
+        cat: "item"
+      });
+      syncJsonTextarea();
+      renderEditorForm();
+    };
+  }
+
+  // ⑤ 資料テキスト（<link="wordId">表示語</link> タグ挿入ボタン付き）
+  else if (currentEditorTab === "docs") {
+    const wordButtonsHtml = (caseData.wordsMaster || []).map(w =>
+      `<button type="button" data-insert-word="${escapeHtml(w.id)}" data-insert-text="${escapeHtml(w.text)}" class="px-2 py-0.5 rounded bg-slate-800 hover:bg-sky-500/30 text-sky-300 border border-slate-700 text-[11px] font-bold cursor-pointer">+ ${escapeHtml(w.text)}</button>`
+    ).join("");
+
+    const docsHtml = (caseData.documents || []).map((doc, i) => `
+      <div class="p-3 rounded-lg bg-slate-900 border border-slate-800 space-y-2">
+        <div class="flex justify-between items-center">
+          <span class="text-xs font-bold text-sky-400">資料 #${i + 1} (${escapeHtml(doc.id)})</span>
+          <button type="button" data-del-doc="${i}" class="text-xs text-rose-400 hover:underline cursor-pointer">削除</button>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+          <input type="text" data-doc-field="id" data-idx="${i}" value="${escapeHtml(doc.id)}" placeholder="資料ID" class="bg-slate-950 border border-slate-700 rounded px-2.5 py-1.5 text-xs font-mono text-sky-300" />
+          <input type="text" data-doc-field="title" data-idx="${i}" value="${escapeHtml(doc.title)}" placeholder="資料タイトル" class="sm:col-span-2 bg-slate-950 border border-slate-700 rounded px-2.5 py-1.5 text-xs text-white font-bold" />
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+          <input type="text" data-doc-field="metaLeft" data-idx="${i}" value="${escapeHtml(doc.metaLeft || "")}" placeholder="ヘッダー左情報" class="bg-slate-950 border border-slate-700 rounded px-2.5 py-1.5 text-xs text-slate-300" />
+          <input type="text" data-doc-field="metaRight" data-idx="${i}" value="${escapeHtml(doc.metaRight || "")}" placeholder="ヘッダー右情報" class="bg-slate-950 border border-slate-700 rounded px-2.5 py-1.5 text-xs text-slate-300" />
+        </div>
+        <div>
+          <div class="flex flex-wrap items-center gap-1 mb-1.5">
+            <span class="text-[11px] text-slate-400 mr-1">カーソル位置に語群リンク挿入:</span>
+            ${wordButtonsHtml}
+          </div>
+          <textarea id="doc-body-ta-${i}" data-doc-field="body" data-idx="${i}" rows="4" class="w-full bg-slate-950 border border-slate-700 rounded p-2.5 text-xs leading-relaxed text-slate-100 font-mono">${escapeHtml(doc.body)}</textarea>
+        </div>
+      </div>
+    `).join("");
+
+    box.innerHTML = `
+      <div class="flex justify-between items-center">
+        <span class="text-xs text-slate-400">Unity TextMeshPro互換の &lt;link="語群ID"&gt;表示語&lt;/link&gt; 形式でキーワードを埋め込みます。</span>
+        <button id="ed-add-doc-btn" type="button" class="px-3 py-1.5 rounded-lg bg-sky-500/20 text-sky-300 border border-sky-500/40 text-xs font-bold cursor-pointer">+ 資料を追加</button>
+      </div>
+      ${docsHtml}
+    `;
+
+    let lastFocusedDocIdx = 0;
+    box.querySelectorAll("textarea[data-doc-field='body']").forEach(ta => {
+      ta.onfocus = () => { lastFocusedDocIdx = Number(ta.dataset.idx); };
+    });
+
+    box.querySelectorAll("[data-insert-word]").forEach(btn => {
+      btn.onclick = () => {
+        const ta = document.getElementById(`doc-body-ta-${lastFocusedDocIdx}`);
+        if (!ta) return;
+        const tag = `<link="${btn.dataset.insertWord}">${btn.dataset.insertText}</link>`;
+        const start = ta.selectionStart || 0;
+        const end = ta.selectionEnd || 0;
+        ta.value = ta.value.slice(0, start) + tag + ta.value.slice(end);
+        caseData.documents[lastFocusedDocIdx].body = ta.value;
+        syncJsonTextarea();
+        ta.focus();
+      };
+    });
+
+    box.querySelectorAll("[data-doc-field]").forEach(el => {
+      el.oninput = e => {
+        const idx = Number(e.target.dataset.idx);
+        caseData.documents[idx][e.target.dataset.docField] = e.target.value;
+        syncJsonTextarea();
+      };
+    });
+    box.querySelectorAll("[data-del-doc]").forEach(btn => {
+      btn.onclick = () => {
+        caseData.documents.splice(Number(btn.dataset.delDoc), 1);
+        syncJsonTextarea();
+        renderEditorForm();
+      };
+    });
+    box.querySelector("#ed-add-doc-btn").onclick = () => {
+      caseData.documents.push({
+        id: "doc" + (caseData.documents.length + 1),
+        title: "資料：新しい記録",
+        metaLeft: "文書種別：調査メモ",
+        metaRight: "記録日：不明",
+        body: "ここに資料の本文を入力します。"
+      });
+      syncJsonTextarea();
+      renderEditorForm();
+    };
+  }
+
+  // ⑥ 推論穴埋め文章＆正解判定
+  else if (currentEditorTab === "deduction") {
+    const blocksHtml = (caseData.deductionSentence || []).map((part, i) => {
+      if (part.type === "text") {
+        return `
+          <div class="flex items-center gap-2 bg-slate-900 p-2 rounded-lg border border-slate-800">
+            <span class="px-2 py-0.5 rounded bg-slate-800 text-slate-400 text-[11px] font-bold shrink-0">固定文</span>
+            <input type="text" data-ded-text="${i}" value="${escapeHtml(part.value)}" class="flex-1 bg-slate-950 border border-slate-700 rounded px-2.5 py-1.5 text-xs text-white" />
+            <button type="button" data-del-ded="${i}" class="text-xs text-rose-400 px-1.5 cursor-pointer">✕</button>
+          </div>
+        `;
+      } else {
+        const opts = (caseData.wordsMaster || []).map(w =>
+          `<option value="${escapeHtml(w.id)}" ${part.correctWordId === w.id ? "selected" : ""}>${escapeHtml(w.text)} (${escapeHtml(w.id)})</option>`
+        ).join("");
+        return `
+          <div class="flex items-center gap-2 bg-sky-950/30 p-2 rounded-lg border border-sky-500/40">
+            <span class="px-2 py-0.5 rounded bg-sky-500/20 text-sky-300 text-[11px] font-bold shrink-0">空欄スロット</span>
+            <select data-ded-slot="${i}" class="flex-1 bg-slate-950 border border-sky-500/50 rounded px-2.5 py-1.5 text-xs text-sky-200 font-bold">
+              ${opts}
+            </select>
+            <button type="button" data-del-ded="${i}" class="text-xs text-rose-400 px-1.5 cursor-pointer">✕</button>
+          </div>
+        `;
+      }
+    }).join("");
+
+    box.innerHTML = `
+      <div class="flex flex-wrap justify-between items-center gap-2">
+        <span class="text-xs text-slate-400">固定文と空欄スロット（正解となる語群ID）を組み合わせて推論シートを構築します。</span>
+        <div class="flex gap-2">
+          <button id="ed-add-ded-text" type="button" class="px-2.5 py-1 rounded bg-slate-800 text-slate-200 border border-slate-700 text-xs font-bold cursor-pointer">+ 固定文を追加</button>
+          <button id="ed-add-ded-slot" type="button" class="px-2.5 py-1 rounded bg-sky-500/20 text-sky-300 border border-sky-500/40 text-xs font-bold cursor-pointer">+ 空欄スロットを追加</button>
+        </div>
+      </div>
+      <div class="space-y-2">${blocksHtml}</div>
+    `;
+
+    box.querySelectorAll("[data-ded-text]").forEach(el => {
+      el.oninput = e => {
+        caseData.deductionSentence[Number(e.target.dataset.dedText)].value = e.target.value;
+        syncJsonTextarea();
+      };
+    });
+    box.querySelectorAll("[data-ded-slot]").forEach(el => {
+      el.onchange = e => {
+        caseData.deductionSentence[Number(e.target.dataset.dedSlot)].correctWordId = e.target.value;
+        syncJsonTextarea();
+      };
+    });
+    box.querySelectorAll("[data-del-ded]").forEach(btn => {
+      btn.onclick = () => {
+        caseData.deductionSentence.splice(Number(btn.dataset.delDed), 1);
+        syncJsonTextarea();
+        renderEditorForm();
+      };
+    });
+    box.querySelector("#ed-add-ded-text").onclick = () => {
+      caseData.deductionSentence.push({ type: "text", value: "、そして" });
+      syncJsonTextarea();
+      renderEditorForm();
+    };
+    box.querySelector("#ed-add-ded-slot").onclick = () => {
+      const firstWord = (caseData.wordsMaster || [])[0];
+      caseData.deductionSentence.push({ type: "slot", correctWordId: firstWord ? firstWord.id : "" });
+      syncJsonTextarea();
+      renderEditorForm();
+    };
+  }
+}
+
+function importRawJsonString(jsonStr, sourceLabel = "JSON") {
+  const st = document.getElementById("json-status-msg");
+  try {
+    const parsed = JSON.parse(jsonStr);
+    if (!parsed || typeof parsed !== "object") {
+      throw new Error("JSONのルートがオブジェクトではありません。");
+    }
+    if (!Array.isArray(parsed.wordsMaster) || !Array.isArray(parsed.documents) || !Array.isArray(parsed.deductionSentence)) {
+      throw new Error("必須配列（wordsMaster / documents / deductionSentence）が不足しています。");
+    }
+    caseData = parsed;
+    syncJsonTextarea(`✅ ${sourceLabel}の読み込みに成功しました`);
+    if (st) st.className = "text-xs text-emerald-400 font-bold truncate";
+    renderEditorForm();
+    return true;
+  } catch (err) {
+    if (st) {
+      st.textContent = `❌ JSONエラー: ${err.message}`;
+      st.className = "text-xs text-rose-400 font-bold truncate";
+    }
+    return false;
+  }
+}
+
+function downloadCaseJson() {
+  const jsonText = JSON.stringify(caseData, null, 2);
+  const blob = new Blob([jsonText], { type: "application/json" });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  const safeName = (caseData.caseId || "case_data").replace(/[^a-zA-Z0-9_-]/g, "_").toLowerCase();
+  a.href = url;
+  a.download = `${safeName}.json`;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+  syncJsonTextarea(`💾 ${a.download} をダウンロードしました`);
+}
+
+function copyCaseJsonToClipboard() {
+  const ta = document.getElementById("raw-json-textarea");
+  ta.select();
+  document.execCommand("copy");
+  const st = document.getElementById("json-status-msg");
+  if (st) {
+    st.textContent = "📋 クリップボードにJSONをコピーしました";
+    st.className = "text-xs text-sky-400 font-bold truncate";
+  }
+}
+
+// ==========================================
+// 8. イベントリスナー登録＆初期化
+// ==========================================
+function bindEvents() {
+  const overlay = document.getElementById("opening-overlay");
+  overlay.addEventListener("pointerdown", handleOpeningAdvance);
+  overlay.addEventListener("click", handleOpeningAdvance);
+
+  const skipBtn = document.getElementById("op-skip-btn");
+  skipBtn.addEventListener("pointerdown", (e) => e.stopPropagation());
+  skipBtn.addEventListener("click", (e) => {
+    e.stopPropagation();
+    finishOpening();
+  });
+
+  document.getElementById("replay-op-btn").addEventListener("click", startOpening);
+
+  document.getElementById("clear-slots-btn").addEventListener("click", clearAllSlots);
+  document.getElementById("submit-answer-btn").addEventListener("click", checkAnswer);
+  document.getElementById("close-modal-btn").addEventListener("click", closeSolvedModal);
+  document.getElementById("restart-game-btn").addEventListener("click", restartGame);
+
+  // モード切り替え
+  document.getElementById("mode-play-btn").addEventListener("click", () => switchAppMode("play"));
+  document.getElementById("mode-edit-btn").addEventListener("click", () => switchAppMode("editor"));
+
+  // エディタサブタブ
+  document.querySelectorAll(".ed-tab-btn").forEach(btn => {
+    btn.addEventListener("click", () => {
+      currentEditorTab = btn.dataset.edtab;
+      renderEditorForm();
+    });
+  });
+
+  // エディタ操作ボタン
+  document.getElementById("ed-apply-play-btn").addEventListener("click", () => {
+    switchAppMode("play");
+    applyCaseDataToGame(true);
+  });
+
+  document.getElementById("ed-reset-default-btn").addEventListener("click", () => {
+    caseData = JSON.parse(JSON.stringify(DEFAULT_CASE_JSON));
+    syncJsonTextarea("初期シナリオデータに復元しました");
+    renderEditorForm();
+  });
+
+  // JSONインポート・エクスポート
+  document.getElementById("json-download-btn").addEventListener("click", downloadCaseJson);
+  document.getElementById("json-copy-btn").addEventListener("click", copyCaseJsonToClipboard);
+
+  document.getElementById("json-apply-raw-btn").addEventListener("click", () => {
+    const raw = document.getElementById("raw-json-textarea").value;
+    importRawJsonString(raw, "テキストJSON");
+  });
+
+  document.getElementById("json-file-input").addEventListener("change", (e) => {
+    const file = e.target.files && e.target.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      importRawJsonString(reader.result, file.name);
+      e.target.value = "";
+    };
+    reader.readAsText(file);
+  });
+
+  document.addEventListener("keydown", (e) => {
+    if (opIsActive) {
+      if (e.code === "Space" || e.code === "Enter") {
+        e.preventDefault();
+        handleOpeningAdvance();
+      } else if (e.code === "Escape") {
+        finishOpening();
+      }
+    }
+  });
+}
+
+function init() {
+  bindEvents();
+  applyCaseDataToGame(true);
+}
+
+init();
+</script>
+</body>
+</html>
