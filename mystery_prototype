@@ -211,13 +211,13 @@
 <body class="min-h-screen lg:h-screen flex flex-col overflow-x-hidden lg:overflow-hidden">
 
   <!-- ========================================================= -->
-  <!-- 1. オープニング（ADVパート）オーバーレイ -->
+  <!-- 1. オープニング＆探索テキスト演出（ADVパート）オーバーレイ -->
   <!-- ========================================================= -->
   <div
     id="opening-overlay"
     role="button"
     tabindex="0"
-    aria-label="オープニングを進行する"
+    aria-label="テキスト演出を進行する"
     class="fixed inset-0 z-50 spotlight-bg flex flex-col justify-between p-4 sm:p-8 transition-opacity duration-300 cursor-pointer select-none"
   >
     <!-- 上部バー：場所・時刻バッジ＆スキップボタン -->
@@ -243,15 +243,17 @@
       </div>
     </div>
 
-    <!-- 中央ビジュアル演出（額縁シルエット＆キャラクター表示） -->
+    <!-- 中央ビジュアル演出（額縁／調査スポット表示＆キャラクター表示） -->
     <div class="max-w-4xl w-full mx-auto flex-1 flex flex-col items-center justify-center my-3 relative">
-      <div class="w-56 h-32 sm:w-72 sm:h-40 rounded-xl border-2 border-amber-500/25 bg-slate-900/50 flex flex-col items-center justify-center p-4 shadow-2xl relative overflow-hidden">
+      <div id="op-visual-card" class="w-56 h-32 sm:w-72 sm:h-40 rounded-xl border-2 border-amber-500/25 bg-slate-900/50 flex flex-col items-center justify-center p-4 shadow-2xl relative overflow-hidden">
         <div class="absolute inset-0 bg-gradient-to-tr from-sky-500/5 via-transparent to-amber-500/5"></div>
-        <svg class="w-8 h-8 sm:w-10 sm:h-10 text-slate-600 mb-1.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />
-        </svg>
-        <span class="text-[10px] sm:text-[11px] tracking-widest uppercase text-slate-500 font-bold">展示ケース #02 — 空席</span>
-        <span class="text-xs text-amber-400/90 font-semibold mt-0.5">『星夜の肖像』盗難現場</span>
+        <div id="op-visual-icon" class="mb-1.5 flex items-center justify-center">
+          <svg class="w-8 h-8 sm:w-10 sm:h-10 text-slate-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />
+          </svg>
+        </div>
+        <span id="op-frame-title" class="text-[10px] sm:text-[11px] tracking-widest uppercase text-slate-500 font-bold">展示ケース #02 — 空席</span>
+        <span id="op-frame-subtitle" class="text-xs text-amber-400/90 font-semibold mt-0.5 text-center">『星夜の肖像』盗難現場</span>
       </div>
 
       <!-- 話者アイコン・立ち絵風バッジ -->
@@ -662,7 +664,7 @@ const DEFAULT_CASE_JSON = {
       text: "まずは画面左上の『美術館 1F 見取り図』から気になる部屋をタップして調査しよう！\n発見した資料の中からキーワードを集め、事件当夜の真相を穴埋め推理で解き明かせ！"
     }
   ],
-  // ② 探索箇所（見取り図の部屋定義・座標と解放資料ID）
+  // ② 探索箇所（見取り図の部屋定義・座標・解放資料ID・調査完了時テキスト演出）
   mapHotspots: [
     {
       roomId: "gallery",
@@ -671,7 +673,25 @@ const DEFAULT_CASE_JSON = {
       subLabel: "『星夜の肖像』展示ケース — ガラス破損なし",
       x: 16, y: 16, w: 336, h: 80,
       unlockDocId: "",
-      inspectText: "【展示室・現場観察】ガラスケースに破壊痕なし。正規の鍵か合鍵で静かに開けられたようだ。他の部屋を調べよう！"
+      inspectText: "【展示室・現場観察】ガラスケースに破壊痕なし。正規の鍵か合鍵で静かに開けられたようだ。他の部屋を調べよう！",
+      inspectScript: [
+        {
+          type: "narration",
+          location: "美術館 1F — 第2展示室・現場検証",
+          speaker: "NARRATION",
+          role: "",
+          color: "slate",
+          text: "空になった展示ケースの周辺を改めて丹念に調べた。"
+        },
+        {
+          type: "dialogue",
+          location: "美術館 1F — 第2展示室・現場検証",
+          speaker: "調査員",
+          role: "特別調査員（あなた）",
+          color: "sky",
+          text: "「シリンダー錠にもこじ開けた傷はない。やはり合鍵か予備の鍵を使って静かに解錠されたと見て間違いなさそうだ。」"
+        }
+      ]
     },
     {
       roomId: "security",
@@ -680,7 +700,25 @@ const DEFAULT_CASE_JSON = {
       subLabel: "巡回記録デスク・監視モニター",
       x: 364, y: 16, w: 220, h: 80,
       unlockDocId: "doc1",
-      inspectText: "警備室のデスクから夜間巡回記録を発見した！"
+      inspectText: "警備室のデスクから夜間巡回記録を発見した！",
+      inspectScript: [
+        {
+          type: "narration",
+          location: "美術館 1F — 警備室",
+          speaker: "NARRATION",
+          role: "",
+          color: "slate",
+          text: "モニターが並ぶ警備室のデスクの上に、昨夜の巡回記録ファイルが開かれたまま置かれていた。"
+        },
+        {
+          type: "dialogue",
+          location: "美術館 1F — 警備室",
+          speaker: "調査員",
+          role: "特別調査員（あなた）",
+          color: "sky",
+          text: "「これが昨夜の『警備日誌』か……！深夜01:30からの記録に気になる記述があるな。詳しく読んでみよう。」"
+        }
+      ]
     },
     {
       roomId: "restoration",
@@ -689,7 +727,25 @@ const DEFAULT_CASE_JSON = {
       subLabel: "作品メンテナンス室・連絡ボード",
       x: 16, y: 134, w: 276, h: 80,
       unlockDocId: "doc2",
-      inspectText: "修復室のホワイトボードに重要な走り書きが残されていた！"
+      inspectText: "修復室のホワイトボードに重要な走り書きが残されていた！",
+      inspectScript: [
+        {
+          type: "narration",
+          location: "美術館 1F — 修復室",
+          speaker: "NARRATION",
+          role: "",
+          color: "slate",
+          text: "絵具や溶剤の匂いが漂う修復室の壁面に、連絡事項が書かれたホワイトボードが掛かっている。"
+        },
+        {
+          type: "dialogue",
+          location: "美術館 1F — 修復室",
+          speaker: "調査員",
+          role: "特別調査員（あなた）",
+          color: "sky",
+          text: "「特別展の事前チェックに関するメモと……おや、館長室の金庫にあった『ある鍵』の紛失についても書かれているぞ。」"
+        }
+      ]
     },
     {
       roomId: "director",
@@ -698,7 +754,25 @@ const DEFAULT_CASE_JSON = {
       subLabel: "金庫保管庫・館内メールサーバー端末",
       x: 304, y: 134, w: 280, h: 80,
       unlockDocId: "doc3",
-      inspectText: "館長室のサーバー端末のゴミ箱から削除済みメールを復元した！"
+      inspectText: "館長室のサーバー端末のゴミ箱から削除済みメールを復元した！",
+      inspectScript: [
+        {
+          type: "narration",
+          location: "美術館 1F — 館長室",
+          speaker: "NARRATION",
+          role: "",
+          color: "slate",
+          text: "館長室のデスクにある館内サーバー管理端末を調べると、ゴミ箱フォルダに未消去の通信ログが残っていた。"
+        },
+        {
+          type: "dialogue",
+          location: "美術館 1F — 館長室",
+          speaker: "調査員",
+          role: "特別調査員（あなた）",
+          color: "sky",
+          text: "「深夜02:08に外部へ送信されたメールの履歴だ……！犯行の決定的な証拠になるかもしれない。」"
+        }
+      ]
     }
   ],
   // ③ 語群マスター（ID・表示テキスト・カテゴリ）
@@ -773,6 +847,7 @@ let caseData = JSON.parse(JSON.stringify(DEFAULT_CASE_JSON));
 // ==========================================
 // 2. ゲーム進行状態管理
 // ==========================================
+let investigatedRoomIds = new Set();
 let unlockedDocIds = new Set();
 let newBadgeDocIds = new Set();
 let activeDocId = null;
@@ -781,6 +856,8 @@ let newlyCollectedId = null;
 let slotValues = {};
 let selectedSlotIndex = 0;
 
+let activeAdvScript = [];
+let activeAdvOptions = {};
 let opLineIndex = 0;
 let opCharIndex = 0;
 let opTypingTimer = null;
@@ -820,13 +897,42 @@ function parseDocumentBodyToHtml(rawBody) {
 }
 
 // ==========================================
-// 3. オープニング（ADVパート）制御
+// 3. 汎用ADVテキスト演出（オープニング＆探索完了演出）制御
 // ==========================================
-function startOpening() {
-  if (!caseData.openingScript || caseData.openingScript.length === 0) {
-    finishOpening();
+function startAdvSequence(scriptArray, options = {}) {
+  if (!Array.isArray(scriptArray) || scriptArray.length === 0) {
+    finishAdvSequence();
     return;
   }
+
+  activeAdvScript = scriptArray;
+  activeAdvOptions = {
+    mode: options.mode || "opening",
+    badgeText: options.badgeText || caseData.caseId || "CASE",
+    frameTitle: options.frameTitle || caseData.openingFrameTitle || "CASE SCENE",
+    frameSubtitle: options.frameSubtitle || caseData.openingFrameSubtitle || caseData.title || "",
+    iconEmoji: options.iconEmoji || "",
+    finishBtnLabel: options.finishBtnLabel || "捜査を開始する（見取り図へ） ▶"
+  };
+
+  // 中央ビジュアルカードの切り替え（オープニング額縁 vs 探索エリア表示）
+  const frameTitleEl = document.getElementById("op-frame-title");
+  const frameSubEl = document.getElementById("op-frame-subtitle");
+  const visualIconEl = document.getElementById("op-visual-icon");
+  if (frameTitleEl) frameTitleEl.textContent = activeAdvOptions.frameTitle;
+  if (frameSubEl) frameSubEl.textContent = activeAdvOptions.frameSubtitle;
+  if (visualIconEl) {
+    if (activeAdvOptions.iconEmoji) {
+      visualIconEl.innerHTML = `<span class="text-3xl sm:text-4xl">${escapeHtml(activeAdvOptions.iconEmoji)}</span>`;
+    } else {
+      visualIconEl.innerHTML = `
+        <svg class="w-8 h-8 sm:w-10 sm:h-10 text-slate-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />
+        </svg>
+      `;
+    }
+  }
+
   opLineIndex = 0;
   opIsActive = true;
   const overlay = document.getElementById("opening-overlay");
@@ -835,11 +941,22 @@ function startOpening() {
   renderOpeningLine(0);
 }
 
+function startOpening() {
+  startAdvSequence(caseData.openingScript || [], {
+    mode: "opening",
+    badgeText: `${caseData.caseId || "CASE"} — ARCHIVE INTRO`,
+    frameTitle: caseData.openingFrameTitle || "CASE SCENE",
+    frameSubtitle: caseData.openingFrameSubtitle || caseData.title || "",
+    iconEmoji: "",
+    finishBtnLabel: "捜査を開始する（見取り図へ） ▶"
+  });
+}
+
 function renderOpeningLine(index) {
-  const script = caseData.openingScript || [];
+  const script = activeAdvScript;
   const line = script[index];
   if (!line) {
-    finishOpening();
+    finishAdvSequence();
     return;
   }
 
@@ -851,12 +968,12 @@ function renderOpeningLine(index) {
   const textEl = document.getElementById("op-text");
 
   if (line.type === "narration") {
-    speakerBadge.textContent = "— 事件の背景 —";
+    speakerBadge.textContent = activeAdvOptions.mode === "inspect" ? "— 現場調査メモ —" : "— 事件の背景 —";
     speakerBadge.className = "inline-block px-3 py-1 rounded-md text-xs font-bold tracking-widest bg-slate-800 text-slate-300 border border-slate-700";
     textEl.className = "text-sm sm:text-lg leading-relaxed text-slate-200 italic font-serif whitespace-pre-line";
     charStage.innerHTML = `
       <div class="px-4 py-2 rounded-full bg-slate-900/75 border border-slate-800 text-xs text-slate-400 tracking-wider">
-        ${escapeHtml(caseData.caseId)} — ARCHIVE INTRO
+        ${escapeHtml(activeAdvOptions.badgeText)}
       </div>
     `;
   } else {
@@ -916,7 +1033,7 @@ function renderOpeningLine(index) {
 function completeCurrentTyping() {
   clearInterval(opTypingTimer);
   opIsTyping = false;
-  const line = (caseData.openingScript || [])[opLineIndex];
+  const line = activeAdvScript[opLineIndex];
   const textEl = document.getElementById("op-text");
   if (line) {
     textEl.textContent = line.text || "";
@@ -927,7 +1044,7 @@ function completeCurrentTyping() {
 
 function updateOpeningActionUI(index, isLineFinished) {
   const actionArea = document.getElementById("op-action-area");
-  const scriptLen = (caseData.openingScript || []).length;
+  const scriptLen = activeAdvScript.length;
   const isLastLine = index >= scriptLen - 1;
 
   if (isLastLine && isLineFinished) {
@@ -937,14 +1054,14 @@ function updateOpeningActionUI(index, isLineFinished) {
         type="button"
         class="px-5 py-2.5 rounded-xl bg-gradient-to-r from-sky-500 to-cyan-400 hover:from-sky-400 hover:to-cyan-300 text-slate-950 font-extrabold text-xs sm:text-sm shadow-lg shadow-sky-500/30 transition cursor-pointer animate-pop"
       >
-        捜査を開始する（見取り図へ） ▶
+        ${escapeHtml(activeAdvOptions.finishBtnLabel || "捜査に戻る ▶")}
       </button>
     `;
     const startBtn = document.getElementById("op-start-investigation-btn");
     if (startBtn) {
       startBtn.addEventListener("click", (e) => {
         e.stopPropagation();
-        finishOpening();
+        finishAdvSequence();
       });
     }
   } else {
@@ -971,17 +1088,17 @@ function handleOpeningAdvance(e) {
   if (opIsTyping) {
     completeCurrentTyping();
   } else {
-    const scriptLen = (caseData.openingScript || []).length;
+    const scriptLen = activeAdvScript.length;
     if (opLineIndex < scriptLen - 1) {
       opLineIndex++;
       renderOpeningLine(opLineIndex);
     } else {
-      finishOpening();
+      finishAdvSequence();
     }
   }
 }
 
-function finishOpening() {
+function finishAdvSequence() {
   opIsActive = false;
   clearInterval(opTypingTimer);
   opIsTyping = false;
@@ -995,6 +1112,10 @@ function finishOpening() {
   }, 260);
 }
 
+function finishOpening() {
+  finishAdvSequence();
+}
+
 // ==========================================
 // 4. SVG見取り図の動的生成＆資料アンロック処理
 // ==========================================
@@ -1004,7 +1125,9 @@ function renderSvgMap() {
 
   const roomsSvg = hotspots.map(spot => {
     const hasUnlock = Boolean(spot.unlockDocId);
-    const isInvestigated = hasUnlock && unlockedDocIds.has(spot.unlockDocId);
+    const isInvestigated = hasUnlock
+      ? unlockedDocIds.has(spot.unlockDocId)
+      : investigatedRoomIds.has(spot.roomId);
 
     let fill = "#182030";
     let stroke = "#475569";
@@ -1012,7 +1135,7 @@ function renderSvgMap() {
     let badgeBg = "#1e293b";
     let badgeStroke = "#475569";
     let badgeTxtColor = "#cbd5e1";
-    let badgeLabel = "現場観察";
+    let badgeLabel = isInvestigated ? "観察済 ✓" : "現場観察";
 
     if (hasUnlock) {
       if (isInvestigated) {
@@ -1031,6 +1154,9 @@ function renderSvgMap() {
         badgeTxtColor = "#082f49";
         badgeLabel = "未調査";
       }
+    } else if (isInvestigated) {
+      fill = "#162436";
+      stroke = "#64748b";
     }
 
     const bx = spot.x + spot.w - 78;
@@ -1065,17 +1191,36 @@ function renderSvgMap() {
   });
 }
 
+function triggerRoomInspectScript(spot, targetDoc) {
+  if (!Array.isArray(spot.inspectScript) || spot.inspectScript.length === 0) return;
+  startAdvSequence(spot.inspectScript, {
+    mode: "inspect",
+    badgeText: `AREA INVESTIGATED — ${spot.name}`,
+    frameTitle: "INVESTIGATION COMPLETE",
+    frameSubtitle: spot.name,
+    iconEmoji: spot.icon || "🔍",
+    finishBtnLabel: targetDoc ? `発見した「${targetDoc.title}」を確認する ▶` : "捜査画面に戻る ▶"
+  });
+}
+
 function investigateRoom(roomId) {
   const spot = (caseData.mapHotspots || []).find(s => s.roomId === roomId);
   if (!spot) return;
 
   const statusText = document.getElementById("map-status-text");
   const fb = document.getElementById("feedback-msg");
+  const isFirstRoomCheck = !investigatedRoomIds.has(roomId);
 
   if (!spot.unlockDocId) {
+    investigatedRoomIds.add(roomId);
+    renderSvgMap();
     statusText.textContent = spot.inspectText || `【${spot.name}】を観察した。`;
     fb.textContent = spot.inspectText || `【${spot.name}】の観察完了。`;
     fb.className = "text-xs sm:text-sm font-bold text-slate-300";
+
+    if (isFirstRoomCheck) {
+      triggerRoomInspectScript(spot, null);
+    }
     return;
   }
 
@@ -1083,6 +1228,8 @@ function investigateRoom(roomId) {
   if (!targetDoc) return;
 
   const isFirstDiscovery = !unlockedDocIds.has(targetDoc.id);
+  investigatedRoomIds.add(roomId);
+
   if (isFirstDiscovery) {
     unlockedDocIds.add(targetDoc.id);
     newBadgeDocIds.add(targetDoc.id);
@@ -1095,11 +1242,13 @@ function investigateRoom(roomId) {
     statusText.textContent = `🎉 【${spot.name}】${spot.inspectText || `「${targetDoc.title}」を発見！`}`;
     fb.textContent = `新資料「${targetDoc.title}」を発見！下線付きのキーワードをタップして収集しよう。`;
     fb.className = "text-xs sm:text-sm font-bold text-amber-300";
+
+    selectDocumentTab(targetDoc.id);
+    triggerRoomInspectScript(spot, targetDoc);
   } else {
     statusText.textContent = `【${spot.name}】は調査済みです。「${targetDoc.title}」を表示中。`;
+    selectDocumentTab(targetDoc.id);
   }
-
-  selectDocumentTab(targetDoc.id);
 }
 
 function selectDocumentTab(docId) {
@@ -1395,6 +1544,7 @@ function closeSolvedModal() {
 
 function applyCaseDataToGame(playOpening = true) {
   closeSolvedModal();
+  investigatedRoomIds.clear();
   unlockedDocIds.clear();
   newBadgeDocIds.clear();
   activeDocId = null;
@@ -1408,12 +1558,6 @@ function applyCaseDataToGame(playOpening = true) {
   document.getElementById("header-case-badge").textContent = caseData.caseId || "CASE";
   document.getElementById("header-case-title").textContent = caseData.title || "";
   document.getElementById("map-header-title").textContent = caseData.mapTitle || "現場見取り図（部屋をタップして調査）";
-
-  // オープニング枠表示更新
-  const opFrameTitle = document.querySelector("#opening-overlay span.uppercase");
-  const opFrameSub = document.querySelector("#opening-overlay span.text-amber-400\\/90");
-  if (opFrameTitle) opFrameTitle.textContent = caseData.openingFrameTitle || "CASE SCENE";
-  if (opFrameSub) opFrameSub.textContent = caseData.openingFrameSubtitle || caseData.title || "";
 
   // バッジカウンター初期化
   const totalDocs = (caseData.documents || []).length;
@@ -1652,45 +1796,77 @@ function renderEditorForm() {
     };
   }
 
-  // ③ 探索箇所（見取り図ホットスポット）
+  // ③ 探索箇所（見取り図ホットスポット＋調査完了テキスト演出）
   else if (currentEditorTab === "map") {
-    const docOptions = (caseData.documents || []).map(d =>
-      `<option value="${escapeHtml(d.id)}">${escapeHtml(d.id)} (${escapeHtml(d.title)})</option>`
-    ).join("");
+    const spotsHtml = (caseData.mapHotspots || []).map((spot, i) => {
+      const inspectLinesHtml = (spot.inspectScript || []).map((line, li) => `
+        <div class="p-2.5 rounded bg-slate-950 border border-slate-800 space-y-1.5">
+          <div class="flex justify-between items-center">
+            <span class="text-[11px] font-bold text-sky-400">調査演出行 #${li + 1}</span>
+            <button type="button" data-del-spot-line="${i}:${li}" class="text-[11px] text-rose-400 hover:underline cursor-pointer">削除</button>
+          </div>
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-1.5">
+            <select data-sline-field="type" data-sidx="${i}" data-lidx="${li}" class="bg-slate-900 border border-slate-700 rounded px-2 py-1 text-[11px] text-white">
+              <option value="narration" ${line.type === "narration" ? "selected" : ""}>ナレーション</option>
+              <option value="dialogue" ${line.type === "dialogue" ? "selected" : ""}>人物会話</option>
+            </select>
+            <input type="text" data-sline-field="speaker" data-sidx="${i}" data-lidx="${li}" value="${escapeHtml(line.speaker || "")}" placeholder="話者名" class="bg-slate-900 border border-slate-700 rounded px-2 py-1 text-[11px] text-white" />
+            <input type="text" data-sline-field="role" data-sidx="${i}" data-lidx="${li}" value="${escapeHtml(line.role || "")}" placeholder="肩書き" class="bg-slate-900 border border-slate-700 rounded px-2 py-1 text-[11px] text-white" />
+            <select data-sline-field="color" data-sidx="${i}" data-lidx="${li}" class="bg-slate-900 border border-slate-700 rounded px-2 py-1 text-[11px] text-white">
+              <option value="sky" ${line.color === "sky" ? "selected" : ""}>青 (sky)</option>
+              <option value="emerald" ${line.color === "emerald" ? "selected" : ""}>緑 (emerald)</option>
+              <option value="amber" ${line.color === "amber" ? "selected" : ""}>黄 (amber)</option>
+              <option value="slate" ${line.color === "slate" ? "selected" : ""}>灰 (slate)</option>
+            </select>
+          </div>
+          <input type="text" data-sline-field="location" data-sidx="${i}" data-lidx="${li}" value="${escapeHtml(line.location || "")}" placeholder="日時・場所バー" class="w-full bg-slate-900 border border-slate-700 rounded px-2 py-1 text-[11px] text-slate-300" />
+          <textarea data-sline-field="text" data-sidx="${i}" data-lidx="${li}" rows="2" placeholder="調査完了時のセリフ・ナレーション本文" class="w-full bg-slate-900 border border-slate-700 rounded px-2 py-1 text-[11px] text-white">${escapeHtml(line.text || "")}</textarea>
+        </div>
+      `).join("");
 
-    const spotsHtml = (caseData.mapHotspots || []).map((spot, i) => `
-      <div class="p-3 rounded-lg bg-slate-900 border border-slate-800 space-y-2">
-        <div class="flex justify-between items-center">
-          <span class="text-xs font-bold text-amber-300">探索エリア #${i + 1} (${escapeHtml(spot.roomId)})</span>
-          <button type="button" data-del-spot="${i}" class="text-xs text-rose-400 hover:underline cursor-pointer">削除</button>
+      return `
+        <div class="p-3 rounded-lg bg-slate-900 border border-slate-800 space-y-2.5">
+          <div class="flex justify-between items-center">
+            <span class="text-xs font-bold text-amber-300">探索エリア #${i + 1} (${escapeHtml(spot.roomId)})</span>
+            <button type="button" data-del-spot="${i}" class="text-xs text-rose-400 hover:underline cursor-pointer">削除</button>
+          </div>
+          <div class="grid grid-cols-4 gap-2">
+            <input type="text" data-spot-field="icon" data-idx="${i}" value="${escapeHtml(spot.icon)}" placeholder="絵文字" class="bg-slate-950 border border-slate-700 rounded px-2 py-1.5 text-xs text-white" />
+            <input type="text" data-spot-field="roomId" data-idx="${i}" value="${escapeHtml(spot.roomId)}" placeholder="部屋ID" class="bg-slate-950 border border-slate-700 rounded px-2 py-1.5 text-xs text-white" />
+            <input type="text" data-spot-field="name" data-idx="${i}" value="${escapeHtml(spot.name)}" placeholder="部屋名" class="col-span-2 bg-slate-950 border border-slate-700 rounded px-2 py-1.5 text-xs text-white" />
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+            <input type="text" data-spot-field="subLabel" data-idx="${i}" value="${escapeHtml(spot.subLabel)}" placeholder="サブ説明" class="bg-slate-950 border border-slate-700 rounded px-2 py-1.5 text-xs text-slate-300" />
+            <select data-spot-field="unlockDocId" data-idx="${i}" class="bg-slate-950 border border-slate-700 rounded px-2 py-1.5 text-xs text-sky-300">
+              <option value="">（資料解放なし・観察のみ）</option>
+              ${(caseData.documents || []).map(d =>
+                `<option value="${escapeHtml(d.id)}" ${spot.unlockDocId === d.id ? "selected" : ""}>解放: ${escapeHtml(d.title)}</option>`
+              ).join("")}
+            </select>
+          </div>
+          <div class="grid grid-cols-4 gap-2">
+            <label class="text-[11px] text-slate-400">X <input type="number" data-spot-num="x" data-idx="${i}" value="${spot.x}" class="w-full bg-slate-950 border border-slate-700 rounded px-2 py-1 text-xs text-white" /></label>
+            <label class="text-[11px] text-slate-400">Y <input type="number" data-spot-num="y" data-idx="${i}" value="${spot.y}" class="w-full bg-slate-950 border border-slate-700 rounded px-2 py-1 text-xs text-white" /></label>
+            <label class="text-[11px] text-slate-400">幅W <input type="number" data-spot-num="w" data-idx="${i}" value="${spot.w}" class="w-full bg-slate-950 border border-slate-700 rounded px-2 py-1 text-xs text-white" /></label>
+            <label class="text-[11px] text-slate-400">高H <input type="number" data-spot-num="h" data-idx="${i}" value="${spot.h}" class="w-full bg-slate-950 border border-slate-700 rounded px-2 py-1 text-xs text-white" /></label>
+          </div>
+          <input type="text" data-spot-field="inspectText" data-idx="${i}" value="${escapeHtml(spot.inspectText)}" placeholder="マップ下ステータスバー用メッセージ" class="w-full bg-slate-950 border border-slate-700 rounded px-2.5 py-1.5 text-xs text-white" />
+
+          <!-- 調査完了時のテキスト演出（inspectScript） -->
+          <div class="pt-2 border-t border-slate-800/80 space-y-2">
+            <div class="flex justify-between items-center">
+              <span class="text-[11px] font-bold text-emerald-300">💬 調査完了時のテキスト演出（初回調査時にADV再生）</span>
+              <button type="button" data-add-spot-line="${i}" class="px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 text-[11px] font-bold cursor-pointer">+ 演出行追加</button>
+            </div>
+            ${inspectLinesHtml || `<p class="text-[11px] text-slate-500">演出行なし（設定すると調査完了時に会話ウィンドウが表示されます）</p>`}
+          </div>
         </div>
-        <div class="grid grid-cols-4 gap-2">
-          <input type="text" data-spot-field="icon" data-idx="${i}" value="${escapeHtml(spot.icon)}" placeholder="絵文字" class="bg-slate-950 border border-slate-700 rounded px-2 py-1.5 text-xs text-white" />
-          <input type="text" data-spot-field="roomId" data-idx="${i}" value="${escapeHtml(spot.roomId)}" placeholder="部屋ID" class="bg-slate-950 border border-slate-700 rounded px-2 py-1.5 text-xs text-white" />
-          <input type="text" data-spot-field="name" data-idx="${i}" value="${escapeHtml(spot.name)}" placeholder="部屋名" class="col-span-2 bg-slate-950 border border-slate-700 rounded px-2 py-1.5 text-xs text-white" />
-        </div>
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
-          <input type="text" data-spot-field="subLabel" data-idx="${i}" value="${escapeHtml(spot.subLabel)}" placeholder="サブ説明" class="bg-slate-950 border border-slate-700 rounded px-2 py-1.5 text-xs text-slate-300" />
-          <select data-spot-field="unlockDocId" data-idx="${i}" class="bg-slate-950 border border-slate-700 rounded px-2 py-1.5 text-xs text-sky-300">
-            <option value="">（資料解放なし・観察のみ）</option>
-            ${(caseData.documents || []).map(d =>
-              `<option value="${escapeHtml(d.id)}" ${spot.unlockDocId === d.id ? "selected" : ""}>解放: ${escapeHtml(d.title)}</option>`
-            ).join("")}
-          </select>
-        </div>
-        <div class="grid grid-cols-4 gap-2">
-          <label class="text-[11px] text-slate-400">X <input type="number" data-spot-num="x" data-idx="${i}" value="${spot.x}" class="w-full bg-slate-950 border border-slate-700 rounded px-2 py-1 text-xs text-white" /></label>
-          <label class="text-[11px] text-slate-400">Y <input type="number" data-spot-num="y" data-idx="${i}" value="${spot.y}" class="w-full bg-slate-950 border border-slate-700 rounded px-2 py-1 text-xs text-white" /></label>
-          <label class="text-[11px] text-slate-400">幅W <input type="number" data-spot-num="w" data-idx="${i}" value="${spot.w}" class="w-full bg-slate-950 border border-slate-700 rounded px-2 py-1 text-xs text-white" /></label>
-          <label class="text-[11px] text-slate-400">高H <input type="number" data-spot-num="h" data-idx="${i}" value="${spot.h}" class="w-full bg-slate-950 border border-slate-700 rounded px-2 py-1 text-xs text-white" /></label>
-        </div>
-        <input type="text" data-spot-field="inspectText" data-idx="${i}" value="${escapeHtml(spot.inspectText)}" placeholder="タップ時の調査メッセージ" class="w-full bg-slate-950 border border-slate-700 rounded px-2.5 py-1.5 text-xs text-white" />
-      </div>
-    `).join("");
+      `;
+    }).join("");
 
     box.innerHTML = `
       <div class="flex justify-between items-center">
-        <span class="text-xs text-slate-400">見取り図（SVG 600×230座標）の部屋配置と解放される資料を紐付けます。</span>
+        <span class="text-xs text-slate-400">見取り図（SVG 600×230座標）の部屋配置・解放資料・調査完了時の会話演出を設定します。</span>
         <button id="ed-add-spot-btn" type="button" class="px-3 py-1.5 rounded-lg bg-sky-500/20 text-sky-300 border border-sky-500/40 text-xs font-bold cursor-pointer">+ 探索箇所を追加</button>
       </div>
       ${spotsHtml}
@@ -1712,6 +1888,41 @@ function renderEditorForm() {
         syncJsonTextarea();
       };
     });
+    box.querySelectorAll("[data-sline-field]").forEach(el => {
+      const handler = e => {
+        const sIdx = Number(e.target.dataset.sidx);
+        const lIdx = Number(e.target.dataset.lidx);
+        caseData.mapHotspots[sIdx].inspectScript[lIdx][e.target.dataset.slineField] = e.target.value;
+        syncJsonTextarea();
+      };
+      el.oninput = handler;
+      el.onchange = handler;
+    });
+    box.querySelectorAll("[data-add-spot-line]").forEach(btn => {
+      btn.onclick = () => {
+        const sIdx = Number(btn.dataset.addSpotLine);
+        const spot = caseData.mapHotspots[sIdx];
+        if (!Array.isArray(spot.inspectScript)) spot.inspectScript = [];
+        spot.inspectScript.push({
+          type: "dialogue",
+          location: `現場調査 — ${spot.name}`,
+          speaker: "調査員",
+          role: "特別調査員（あなた）",
+          color: "sky",
+          text: `${spot.name}を調査して手がかりを見つけた。`
+        });
+        syncJsonTextarea();
+        renderEditorForm();
+      };
+    });
+    box.querySelectorAll("[data-del-spot-line]").forEach(btn => {
+      btn.onclick = () => {
+        const [sIdx, lIdx] = btn.dataset.delSpotLine.split(":").map(Number);
+        caseData.mapHotspots[sIdx].inspectScript.splice(lIdx, 1);
+        syncJsonTextarea();
+        renderEditorForm();
+      };
+    });
     box.querySelectorAll("[data-del-spot]").forEach(btn => {
       btn.onclick = () => {
         caseData.mapHotspots.splice(Number(btn.dataset.delSpot), 1);
@@ -1727,7 +1938,8 @@ function renderEditorForm() {
         subLabel: "調査エリア",
         x: 20, y: 134, w: 180, h: 80,
         unlockDocId: "",
-        inspectText: "室内を詳しく調査した。"
+        inspectText: "室内を詳しく調査した。",
+        inspectScript: []
       });
       syncJsonTextarea();
       renderEditorForm();
